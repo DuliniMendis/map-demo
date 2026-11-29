@@ -6,6 +6,9 @@ import { OVERVIEW_CAMERA } from '../style/ids';
 
 export type LngLatTuple = [number, number];
 
+/** What a flight needs to know about where it is going: a nation, or any point (WS10 journal places). */
+export type FlightTarget = Pick<Nation, 'lng' | 'lat' | 'view'> & { id?: string };
+
 /** Where the camera is now, as read from the map. */
 export interface CameraPose {
   center: LngLatTuple;
@@ -145,7 +148,7 @@ export function greatCircleKm(a: LngLatTuple, b: LngLatTuple): number {
 }
 
 /** The camera the nation should end on: its `view` overrides over the defaults, clamped. */
-export function targetPose(to: Nation): CameraPose {
+export function targetPose(to: FlightTarget): CameraPose {
   const v = to.view ?? {};
   return {
     center: [to.lng, to.lat],
@@ -234,7 +237,7 @@ function flyStep(
  */
 export function planFlight(
   from: CameraPose | null,
-  to: Nation,
+  to: FlightTarget,
   reducedMotion: boolean,
   opts: PlanOptions = {},
 ): FlightStep[] {

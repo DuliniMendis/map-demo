@@ -1,13 +1,15 @@
 // URL state per docs/contracts.md: `?n=<Nation.id>`, `?l=imagery,labels` (enabled layers; omitted =
 // defaults), `?x=1.5` (exaggeration; omitted = default), `?t=14.5` (sun hour; omitted = default
-// light). Read once on boot; written back with `history.replaceState`, debounced 300 ms. Unknown
+// light), `?j=<JournalEntry.id>` (WS10 diary entry). Read once on boot; written back with `history.replaceState`, debounced 300 ms. Unknown
 // params are preserved.
 import {
+  APP_VIEWS,
   DEFAULT_LAYERS,
   EXAGGERATION_DEFAULT,
   clampExaggeration,
   clampSunHour,
   type AppState,
+  type AppView,
   type useAppStore,
 } from '../store/useAppStore';
 import type { Nation } from '../types/nation';
@@ -33,10 +35,18 @@ export interface UrlState {
   exaggeration: number | null;
   /** Clamped sun hour (5–19), or null when `?t` is absent or not a number (= default light). */
   sunHour: number | null;
+  /** Requested journal entry id (WS10); checked against the loaded journal later. */
+  j: string | null;
+  /** `?v=home|reader|map|interactive`, or null when absent or unknown. */
+  view: AppView | null;
 }
 
 export interface UrlWritable {
   selectedId: string | null;
+  /** WS10: `?j=<JournalEntry.id>`. Optional so callers without a journal need not pass it. */
+  selectedEntryId?: string | null;
+  /** `?v=`; the home page has no param. Optional for the same reason. */
+  view?: AppView;
   layers: Layers;
   exaggeration: number;
   sunHour: number | null;
@@ -47,6 +57,9 @@ export function parseUrlState(search: string): UrlState {
   const p = new URLSearchParams(search);
 
   const n = p.get('n')?.trim() || null;
+  const j = p.get('j')?.trim() || null;
+  const v = p.get('v')?.trim() as AppView | undefined;
+  const view = v && APP_VIEWS.includes(v) ? v : null;
 
   let layers: Layers | null = null;
   const l = p.get('l');
@@ -75,7 +88,7 @@ export function parseUrlState(search: string): UrlState {
     sunHour = clampSunHour(Number(t));
   }
 
-  return { n, layers, exaggeration, sunHour };
+  return { n, layers, exaggeration, sunHour, j, view };
 }
 
 const sameLayers = (a: Layers, b: Layers) => LAYER_KEYS.every((k) => a[k] === b[k]);
@@ -85,7 +98,7 @@ const roundT = (t: number) => Math.round(t * 4) / 4;
 
 /**
  * Pure: the `search` string (with leading `?`, or '' when empty) for `state`, keeping any params
- * other than n/l/x/t from `currentSearch`. Defaults are omitted so a fresh view has a clean URL.
+ * other than n/l/x/t/j/v from `currentSearch`. Defaults are omitted so a fresh view has a clean URL.
  */
 export function serialiseUrlState(state: UrlWritable, currentSearch = ''): string {
   const p = new URLSearchParams(currentSearch);
@@ -93,7 +106,11 @@ export function serialiseUrlState(state: UrlWritable, currentSearch = ''): strin
   p.delete('l');
   p.delete('x');
   p.delete('t');
+  p.delete('j');
+  p.delete('v');
   if (state.selectedId) p.set('n', state.selectedId);
+  if (state.selectedEntryId) p.set('j', state.selectedEntryId);
+  if (state.view && state.view !== 'home') p.set('v', state.view);
   if (!sameLayers(state.layers, DEFAULT_LAYERS)) {
     p.set('l', LAYER_KEYS.filter((k) => state.layers[k]).join(','));
   }
@@ -125,6 +142,26 @@ export function applyUrlToStore(store: Store, search: string): string | null {
   if (url.exaggeration !== null) patch.exaggeration = url.exaggeration;
   if (url.sunHour !== null) patch.sunHour = url.sunHour;
   if (Object.keys(patch).length) store.setState(patch);
+  // `?j=` opens the diary straight away (it shows a loading state); App drops an unknown id once
+  // the journal has loaded. A journal entry wins over `?n=`: one selection at a time.
+  // The reader is the only view without a map; otherwise the journal opens beside it.
+  if (url.j) {
+    store.setState({
+      selectedEntryId: url.j,
+      diaryOpen: true,
+      view: url.view === 'reader' ? 'reader' : 'interactive',
+    });
+    return null;
+  }
+  if (url.view) {
+    store.setState({
+      view: url.view,
+      diaryOpen: url.view === 'reader' || url.view === 'interactive',
+    });
+    return url.view === 'map' ? url.n : null;
+  }
+  // A shared `?n=` link goes straight to the map, not the home page.
+  if (url.n) store.setState({ view: 'map', diaryOpen: false });
   return url.n;
 }
 
@@ -147,6 +184,8 @@ export function startUrlWriter(
   const unsubscribe = store.subscribe((s, prev) => {
     if (
       s.selectedId === prev.selectedId &&
+      s.selectedEntryId === prev.selectedEntryId &&
+      s.view === prev.view &&
       s.layers === prev.layers &&
       s.exaggeration === prev.exaggeration &&
       s.sunHour === prev.sunHour

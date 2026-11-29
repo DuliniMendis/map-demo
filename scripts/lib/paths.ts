@@ -19,6 +19,13 @@ export const IMAGES_FILE = join(ROOT, 'data', 'images.json');
 /** Draft prompts and alt text for scripts/nation-images.ts (editable, committed). */
 export const IMAGE_PROMPTS_FILE = join(ROOT, 'data', 'image-prompts.json');
 export const IMAGES_DIR = join(ROOT, 'public', 'images', 'nations');
+/** WS10: hand-kept journal annotations (one file per journal), entry pictures and the built file. */
+export const JOURNALS_DATA_DIR = join(ROOT, 'data', 'journals');
+export const JOURNAL_IMAGES_FILE = join(ROOT, 'data', 'journal-images.json');
+export const JOURNAL_IMAGES_DIR = join(ROOT, 'public', 'images', 'journal');
+export const JOURNAL_AUDIO_FILE = join(ROOT, 'data', 'journal-audio.json');
+export const JOURNAL_AUDIO_DIR = join(ROOT, 'public', 'audio', 'journal');
+export const JOURNALS_FILE = join(ROOT, 'public', 'data', 'journals.json');
 export const CLEANING_FILE = join(ROOT, 'data', 'cleaning.json');
 export const REPORT_FILE = join(ROOT, 'data', 'report.md');
 export const NATIONS_FILE = join(ROOT, 'public', 'data', 'nations.json');

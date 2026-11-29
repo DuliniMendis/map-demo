@@ -1,0 +1,856 @@
+/* WS10 — the diary (a leather-bound journal in the side column) and journal pins (map).
+   Colour tokens come from src/index.css. */
+
+/* Interactive View: the open book needs more room than the nations list; two pages from 1200 px. */
+@media (min-width: 900px) {
+  .app[data-view='interactive'] {
+    --side-width: clamp(400px, 42vw, 560px);
+  }
+}
+@media (min-width: 1200px) {
+  .app[data-view='interactive'] {
+    --side-width: clamp(720px, 58vw, 1040px);
+  }
+  /* Less map: keep its top row of buttons short. */
+  .app[data-view='interactive'] .hide-narrow {
+    display: none;
+  }
+}
+/* Narrow screens: the journal takes the lower part of the screen, the map stays above it. */
+@media (max-width: 899.98px) {
+  .app[data-view='interactive'] {
+    --cm-sheet-peek: 60dvh;
+  }
+}
+/* Reader View: the journal alone. Map View with the list closed: the map alone. */
+.app[data-view='reader'],
+.app[data-view='map'][data-side='closed'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'main';
+}
+.app[data-view='reader'] {
+  grid-template-areas: 'side';
+}
+.app:not([data-view='map']) .app__side {
+  overflow: hidden;
+  border: 0;
+}
+.app[data-view='reader'] .book,
+.app[data-view='reader'] .shelf,
+.app[data-view='reader'] .diary__header,
+.app[data-view='reader'] .diary-nav {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+}
+.app[data-view='reader'] .diary-text {
+  font-size: clamp(16px, 1.45vw, 20px);
+}
+.app[data-view='reader'] .book__page {
+  padding: clamp(18px, 2.4vw, 36px) clamp(20px, 3vw, 48px);
+}
+
+.diary {
+  --paper: #fbf6ea;
+  --paper-edge: #e4d9bf;
+  --ink: #2a241b;
+  --leather: #5b2f1c;
+  --turn: 900ms;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* The desk the journal lies on. */
+  background: radial-gradient(120% 90% at 50% 0%, #3a2c20, #1d1610);
+  color: var(--ink);
+}
+.diary :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.diary__header,
+.diary-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  color: var(--paper);
+}
+.diary__header :focus-visible,
+.diary-nav :focus-visible {
+  outline-color: var(--flag-yellow);
+}
+.diary__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.diary__subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.diary__header .cm-button,
+.diary-nav .cm-button {
+  padding: 0 12px;
+  border-color: rgb(251 246 234 / 45%);
+  color: var(--paper);
+}
+.diary-nav {
+  padding-top: 0;
+}
+.diary-nav .cm-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.diary-nav__where {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+}
+.diary-nav__where:hover,
+.diary__header .cm-button:hover,
+.diary-nav .cm-button:not(:disabled):hover {
+  background: var(--hover-bg);
+  color: var(--hover-fg);
+}
+.diary > .diary-note {
+  padding: 0 16px;
+  color: var(--paper);
+}
+
+.diary-label {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.diary-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.diary-link {
+  all: unset;
+  cursor: pointer;
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.diary a {
+  color: var(--fg);
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+/* ---- First-use notice and contents: loose sheets lying on the desk ---- */
+.diary-notice,
+.diary-contents {
+  margin: 4px 16px 12px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+}
+.diary-notice {
+  border-left: 4px solid var(--accent);
+  overflow-y: auto;
+}
+.diary-notice h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+.diary-notice p {
+  margin: 0 0 10px;
+}
+.diary-contents {
+  flex: none;
+  max-height: 45%;
+  padding: 12px;
+  overflow-y: auto;
+}
+.diary-contents[hidden] {
+  display: none;
+}
+.diary-search {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font: inherit;
+}
+.diary-contents__list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.diary-contents__list button {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 14px;
+}
+.diary-contents__list button:hover {
+  background: var(--hover-bg);
+}
+.diary-contents__list button[aria-current] {
+  background: var(--selected-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.diary-contents__date {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.diary-contents__gist {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The shelf: one closed book per journal ---- */
+.diary__heading {
+  flex: 1;
+  min-width: 0;
+}
+.shelf {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 20px;
+  overflow-y: auto;
+  color: var(--paper);
+}
+.shelf__intro,
+.shelf__more {
+  margin: 0 0 14px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.shelf__list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.shelf-book {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid rgb(251 246 234 / 16%);
+  border-radius: var(--radius);
+  background: rgb(251 246 234 / 6%);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.shelf-book:hover,
+.shelf-book:focus-visible {
+  background: rgb(251 246 234 / 13%);
+}
+.shelf-book:focus-visible {
+  outline: 2px solid var(--flag-yellow);
+  outline-offset: 2px;
+}
+.shelf-book__cover {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 142px;
+  border-radius: 3px 7px 7px 3px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 40%) 0 7px,
+      rgb(255 255 255 / 10%) 8px 9px,
+      transparent 12px
+    ),
+    linear-gradient(160deg, #6f3d24, var(--leather) 55%, #45210f);
+  box-shadow:
+    inset 0 0 0 1px #2e160c,
+    3px 0 0 #e9dfc8,
+    4px 1px 0 #b9ad92,
+    0 8px 18px rgb(0 0 0 / 55%);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms ease;
+}
+.shelf-book__cover::before {
+  content: '';
+  position: absolute;
+  inset: 5px 5px 5px 13px;
+  border: 1px dashed rgb(222 184 135 / 55%);
+  border-radius: 2px 4px 4px 2px;
+}
+.shelf-book:hover .shelf-book__cover,
+.shelf-book:focus-visible .shelf-book__cover {
+  transform: translateY(-6px) rotate(-3deg);
+  box-shadow:
+    inset 0 0 0 1px #2e160c,
+    3px 0 0 #e9dfc8,
+    4px 1px 0 #b9ad92,
+    0 16px 24px rgb(0 0 0 / 60%);
+}
+.shelf-book__label {
+  margin-left: 8px;
+  padding: 6px 8px;
+  border: 1px solid #b89b5e;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.shelf-book__info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.shelf-book__writer,
+.shelf-book__facts {
+  font-size: 12.5px;
+  opacity: 0.75;
+}
+.shelf-book__title {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.shelf-book__summary {
+  font-size: 14px;
+}
+.shelf-book__open {
+  margin-top: 4px;
+  color: var(--flag-yellow);
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-book__cover {
+    transition: none;
+  }
+}
+
+/* ---- The book ---- */
+.book {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 14px 16px;
+}
+/* The leather cover, showing around and below the pages, with a stitched edge. */
+.book__cover {
+  position: relative;
+  height: 100%;
+  padding: 9px 13px 22px;
+  border-radius: 8px 8px 12px 12px;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 7%) 0 1px, transparent 2px) 0 0 / 7px 7px,
+    radial-gradient(circle at 70% 80%, rgb(0 0 0 / 16%) 0 1px, transparent 2px) 0 0 / 5px 5px,
+    linear-gradient(90deg, #4a2414, var(--leather) 12%, #6a3a22 50%, var(--leather) 88%, #4a2414);
+  box-shadow:
+    inset 0 0 0 1px #2e160c,
+    inset 0 -10px 14px rgb(0 0 0 / 35%),
+    0 12px 26px rgb(0 0 0 / 55%);
+  perspective: 2600px;
+}
+.book__cover::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgb(222 184 135 / 55%);
+  border-radius: 6px 6px 9px 9px;
+  pointer-events: none;
+}
+/* The block of paper: a few sheets show under the open pages. */
+.book__block {
+  position: relative;
+  height: 100%;
+  border-radius: 2px 2px 3px 3px;
+  background: var(--paper);
+  box-shadow:
+    0 2px 0 #efe6d0,
+    0 3px 0 #b9ad92,
+    0 5px 0 #e9dfc8,
+    0 6px 0 #b9ad92,
+    0 8px 0 #e2d7bd,
+    0 9px 0 #8f8369;
+  transform-style: preserve-3d;
+}
+.book__scroll {
+  height: 100%;
+  overflow-y: auto;
+  border-radius: inherit;
+}
+.book__page {
+  padding: 18px 20px 22px;
+  background: var(--paper);
+}
+.book[data-layout='spread'] .book__scroll {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+}
+.book[data-layout='spread'] .book__page {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* Pages curve down into the gutter. */
+.book[data-layout='spread'] .book__page--left,
+.book[data-layout='spread'] .book__leaf[data-dir='prev'] .book__face--front,
+.book[data-layout='spread'] .book__leaf[data-dir='next'] .book__face--back {
+  background: linear-gradient(90deg, var(--paper) 80%, #e6dcc4 97%, #cfc4a8);
+}
+.book[data-layout='spread'] .book__page--right,
+.book[data-layout='spread'] .book__leaf[data-dir='next'] .book__face--front,
+.book[data-layout='spread'] .book__leaf[data-dir='prev'] .book__face--back {
+  background: linear-gradient(270deg, var(--paper) 80%, #e6dcc4 97%, #cfc4a8);
+}
+.book__spine {
+  display: none;
+}
+.book[data-layout='spread'] .book__spine {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: -9px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: rgb(60 40 20 / 45%);
+  pointer-events: none;
+}
+
+/* The turning leaf: old page on the front, the next one on its back. */
+.book__leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  z-index: 5;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  animation: leaf-next var(--turn) cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  pointer-events: none;
+}
+.book[data-layout='spread'] .book__leaf {
+  width: 50%;
+}
+.book[data-layout='spread'] .book__leaf[data-dir='next'] {
+  left: 50%;
+}
+.book[data-layout='spread'] .book__leaf[data-dir='prev'] {
+  transform-origin: right center;
+  animation-name: leaf-prev;
+}
+/* One column, going back: the earlier page is laid down again. */
+.book[data-layout='single'] .book__leaf[data-dir='prev'] {
+  animation-direction: reverse;
+}
+.book__face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 0 18px rgb(0 0 0 / 25%);
+}
+.book__face--back {
+  transform: rotateY(180deg);
+}
+/* Light falls off the page as it stands up. */
+.book__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 30%), transparent 60%);
+  animation: leaf-shade var(--turn) ease-in-out both;
+  pointer-events: none;
+}
+@keyframes leaf-next {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes leaf-prev {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes leaf-shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---- On the pages ---- */
+.diary-page__kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.diary-page__date {
+  margin: 2px 0 8px;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.diary-page__date:focus {
+  outline: none;
+}
+.diary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.diary-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--selected-bg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.diary-badge[data-status='community-reviewed'] {
+  border-color: var(--border-strong);
+  background: var(--chip-bg);
+}
+.diary-badge--tag {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.diary-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 14px;
+}
+.diary-voice .cm-button {
+  padding: 0 14px;
+}
+.diary-voice[data-status='playing'] .cm-button {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--selected-bg);
+}
+.diary-voice__credit {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.diary-where {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 55%);
+  font-size: 14px;
+}
+.diary-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.diary-chip {
+  all: unset;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  cursor: pointer;
+  font-size: 13px;
+}
+.diary-chip:hover {
+  border-color: var(--hover-bg);
+  background: var(--hover-bg);
+}
+.diary-chip[aria-pressed='true'] {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg-raised);
+}
+.diary-where__written,
+.diary-country {
+  margin: 0 0 4px;
+}
+.diary-details {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.diary-details summary {
+  cursor: pointer;
+}
+.diary-details p {
+  margin: 6px 0 0;
+}
+
+/* The picture is tipped in like a sketch pasted onto the page. */
+.diary-figure {
+  margin: 2px 0 16px;
+}
+.diary-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 5px solid #fffdf6;
+  box-shadow: 0 2px 8px rgb(60 40 20 / 30%);
+  rotate: -0.6deg;
+}
+.diary-figure figcaption,
+.diary-facsimile figcaption,
+.diary-credit {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Quoted historical text: visibly a quotation, shown as written. */
+.diary-quote {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--ink);
+}
+.diary-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.55;
+  /* Line breaks follow the manuscript. */
+  white-space: pre-wrap;
+}
+.diary-text del {
+  color: var(--muted);
+}
+.diary-uncertain {
+  border-bottom: 2px dotted var(--accent);
+  cursor: help;
+}
+.diary-mark {
+  font-size: 0.7em;
+  cursor: help;
+}
+.diary-pagebreak {
+  display: block;
+  margin: 6px 0;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.diary-pagebreak::before {
+  content: '— ';
+}
+.diary-margin {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgb(42 36 27 / 6%);
+}
+.diary-margin__note {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.4;
+}
+.diary-margin__note:last-child {
+  margin-bottom: 0;
+}
+.diary-footnotes {
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--paper-edge);
+  list-style: none;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.diary-footnotes li + li {
+  margin-top: 6px;
+}
+
+.diary-gate {
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+.diary-gate p {
+  margin: 0 0 10px;
+}
+
+.diary-pages {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.diary-facsimile__figure {
+  margin: 10px 0 0;
+}
+.diary-facsimile__scroll {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-sm);
+  background: #d9d2c2;
+}
+.diary-facsimile__scroll img {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+}
+.diary-facsimile__scroll[data-zoomed='true'] img {
+  width: 220%;
+  max-width: none;
+}
+
+/* ---- Journal pins on the map: a cream badge with a book, ringed so it stands out on imagery ---- */
+.journal-pin {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+}
+.maplibregl-map[data-journal-far] .journal-pin--near-only {
+  display: none;
+}
+.journal-pin[data-active='true'] {
+  z-index: 2;
+}
+.journal-pin[data-target='true'] {
+  z-index: 3;
+}
+.journal-pin__button {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid #5b2f1c;
+  border-radius: 50%;
+  background: #fff8e1;
+  color: #3a1d10;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 12px rgb(0 0 0 / 60%);
+  cursor: pointer;
+}
+/* A slow ring going out from each pin. */
+.journal-pin__button::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3px solid #fff8e1;
+  border-radius: 50%;
+  animation: journal-ping 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes journal-ping {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-pin__button::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+.journal-pin__button:hover,
+.journal-pin__button:focus-visible {
+  background: var(--flag-yellow);
+}
+.journal-pin__button:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 4px;
+}
+.journal-pin[data-active='true'] .journal-pin__button {
+  border-color: #fff8e1;
+  background: #5b2f1c;
+  color: #fff8e1;
+}
+.journal-pin[data-target='true'] .journal-pin__button {
+  width: 48px;
+  height: 48px;
+  background: var(--flag-yellow);
+  border-color: #3a1d10;
+  color: #3a1d10;
+}
+.journal-pin__name,
+.journal-pin__far {
+  display: none;
+  max-width: 190px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #3a1d10;
+  color: #fff8e1;
+  box-shadow: 0 0 0 2px #fff8e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+}
+.journal-pin[data-target='true'] .journal-pin__name,
+.journal-pin:hover .journal-pin__name,
+.maplibregl-map[data-journal-far] .journal-pin__far {
+  display: block;
+}
+.maplibregl-map[data-journal-far] .journal-pin__name {
+  display: none;
+}

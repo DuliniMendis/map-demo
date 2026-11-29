@@ -1,0 +1,858 @@
+// WS10 — the diary: a leather-bound journal open at one entry, shown in the side column in place of
+// the nations list. The left page carries the transcription, the right page the picture, the places
+// and the manuscript. Moving to another entry turns the page; selecting an entry (here or from a map
+// marker) flies the map to where it took place (JournalLayer.tsx).
+// Brief: docs/workstreams/WS10-journal-diary.md.
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { ViewSwitch } from '../home/ViewSwitch';
+import { useAppStore } from '../store/useAppStore';
+import { COLLAPSING_TAGS } from '../types/journal';
+import type { JournalEntry, JournalInfo, JournalPage, JournalPlace } from '../types/journal';
+import { Disclaimer } from '../ui/Disclaimer';
+import { useMediaQuery } from '../ui/useMediaQuery';
+import {
+  formatEntryDate,
+  formatShortDate,
+  nearestNation,
+  plainText,
+  searchEntries,
+  tokenise,
+} from './markup';
+import { canReadAloud, playPageTurn, readAloud, type Reader } from './sound';
+import './journal.css';
+
+export const NOTICE_STORAGE_KEY = 'country-map:journal-notice-accepted';
+/** Wide enough for the book to lie open as a two-page spread beside the map. */
+export const SPREAD_QUERY = '(min-width: 1200px)';
+/** The Reader View has the whole screen, so the spread fits sooner. */
+export const READER_SPREAD_QUERY = '(min-width: 900px)';
+/** How long a page takes to turn; journal.css uses the same value through `--turn`. */
+export const TURN_MS = 900;
+export const CREDIT = 'Mitchell Library, State Library of New South Wales';
+
+const WRITERS: Record<JournalEntry['writer'], { name: string; role: string }> = {
+  thomas: { name: 'William Thomas', role: 'Assistant Protector of Aborigines, Port Phillip' },
+  robinson: { name: 'George Augustus Robinson', role: 'Chief Protector of Aborigines' },
+};
+
+const TAG_LABELS: Record<string, string> = {
+  'body-modification': 'describes marks on people’s bodies',
+  ceremony: 'describes a cultural practice',
+  'named-person': 'names a person',
+  violence: 'describes violence',
+  death: 'describes a death',
+};
+
+const STATUS_LABELS: Record<JournalEntry['status'], string> = {
+  draft: 'Draft — not yet reviewed',
+  checked: 'Checked against the page — not yet reviewed with community',
+  'community-reviewed': 'Reviewed with community',
+};
+
+/**
+ * While a page turns, the pages are drawn more than once (the leaf's two faces and what lies under
+ * it). Only the settled, "live" copy is interactive and carries ids and test ids.
+ */
+const LiveContext = createContext(true);
+function useTid(): (name: string) => string | undefined {
+  const live = useContext(LiveContext);
+  return (name) => (live ? name : undefined);
+}
+
+function readAccepted(): boolean {
+  try {
+    return window.localStorage.getItem(NOTICE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Transcription text with the writer's deletions, doubtful readings and page breaks marked. */
+function Transcription({ text }: { text: string }): ReactNode {
+  return tokenise(text).map((t, i) => {
+    switch (t.type) {
+      case 'text':
+        return t.text;
+      case 'del':
+        return (
+          <del key={i} title="Struck through in the manuscript">
+            {t.text}
+          </del>
+        );
+      case 'uncertain':
+        return (
+          <span key={i} className="diary-uncertain" title="Uncertain reading: check the page">
+            {t.text}
+            <span className="visually-hidden"> (uncertain reading)</span>
+          </span>
+        );
+      case 'illegible':
+        return (
+          <span key={i} className="diary-uncertain" title="Illegible in the manuscript">
+            […]
+          </span>
+        );
+      case 'mark':
+        return (
+          <sup key={i} className="diary-mark" title="Thomas’s mark for a note (below)">
+            ✓
+          </sup>
+        );
+      case 'pageBreak':
+        return (
+          <span key={i} className="diary-pagebreak">
+            page {t.page} begins
+          </span>
+        );
+      case 'continues':
+        return (
+          <span key={i} className="diary-pagebreak">
+            continues on page {t.page}, not yet transcribed
+          </span>
+        );
+    }
+  });
+}
+
+/** The manuscript page, loaded from the library's IIIF server only when asked for. */
+function Facsimile({ page }: { page: JournalPage }) {
+  const tid = useTid();
+  // The Reader View has no map to look at, so the manuscript is on show from the start.
+  const [open, setOpen] = useState(() => useAppStore.getState().view === 'reader');
+  const [zoomed, setZoomed] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const id = useId();
+  return (
+    <div className="diary-facsimile">
+      <button
+        type="button"
+        className="cm-button cm-button--quiet"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        data-testid={tid(`view-page-${page.imageIndex}`)}
+      >
+        {open ? 'Hide' : 'View'} original page {page.imageIndex}
+      </button>
+      {open && (
+        <figure id={id} className="diary-facsimile__figure">
+          {failed ? (
+            <p className="diary-note">
+              The page image could not be loaded from the State Library’s server.{' '}
+              <a href={page.recordUrl} target="_blank" rel="noreferrer">
+                Open the library record
+              </a>
+              .
+            </p>
+          ) : (
+            <div className="diary-facsimile__scroll" data-zoomed={zoomed} tabIndex={0}>
+              <img
+                src={`${page.iiif}/full/${zoomed ? 1800 : 900},/0/default.jpg`}
+                alt={`Manuscript page ${page.imageIndex} of the journal, in ${WRITERS[page.writer].name}’s handwriting`}
+                referrerPolicy="no-referrer"
+                onError={() => setFailed(true)}
+                data-testid={tid('page-image')}
+              />
+            </div>
+          )}
+          <figcaption>
+            {page.callNumber}, image {page.imageIndex}. {CREDIT}.{' '}
+            {!failed && (
+              <button type="button" className="diary-link" onClick={() => setZoomed((z) => !z)}>
+                {zoomed ? 'Fit to width' : 'Zoom in'}
+              </button>
+            )}
+            {!failed && ' · '}
+            <a href={page.recordUrl} target="_blank" rel="noreferrer">
+              Library record
+            </a>
+          </figcaption>
+        </figure>
+      )}
+    </div>
+  );
+}
+
+function Where({ entry, places }: { entry: JournalEntry; places: JournalPlace[] }) {
+  const tid = useTid();
+  const nations = useAppStore((s) => s.nations);
+  const focusedPlaceId = useAppStore((s) => s.focusedPlaceId);
+  const reader = useAppStore((s) => s.view === 'reader');
+  const { focusPlace, select, setView } = useAppStore.getState();
+  const mine = entry.placeIds
+    .map((id) => places.find((p) => p.id === id))
+    .filter((p): p is JournalPlace => Boolean(p));
+  const shown = mine.find((p) => p.id === focusedPlaceId) ?? mine[0];
+  const near = shown ? nearestNation(shown, nations) : null;
+  if (!shown) return <p className="diary-note">No place is recorded for this entry yet.</p>;
+
+  return (
+    <section className="diary-where" aria-label="Where this entry took place">
+      <h4 className="diary-label">
+        {reader ? 'Where (opens the Interactive View)' : 'On the map'}
+      </h4>
+      <ul className="diary-places">
+        {mine.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              className="diary-chip"
+              aria-pressed={p.id === shown.id}
+              onClick={() => {
+                focusPlace(p.id);
+                if (reader) setView('interactive');
+              }}
+              data-testid={tid(`place-chip-${p.id}`)}
+            >
+              {p.nameToday ?? p.nameAsWritten}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="diary-where__written">
+        In the journal: <q>{shown.nameAsWritten}</q>.{' '}
+        {shown.precision === 'exact'
+          ? 'Located.'
+          : shown.precision === 'approximate'
+            ? 'Approximate location.'
+            : 'A region, not a spot.'}
+      </p>
+      {shown.country && (
+        <p className="diary-country" data-testid={tid('diary-country')}>
+          <strong>Country:</strong> {shown.country.name}
+        </p>
+      )}
+      {near && (
+        <p className="diary-note">
+          Nearest point in this map’s nations and language groups:{' '}
+          <button
+            type="button"
+            className="diary-link"
+            onClick={() => {
+              if (reader) setView('interactive');
+              select(near.nation.id);
+            }}
+            data-testid={tid('diary-nation-link')}
+          >
+            {near.nation.name}
+          </button>{' '}
+          (about {Math.round(near.km)} km).
+        </p>
+      )}
+      <details className="diary-details">
+        <summary>How this was decided</summary>
+        <p>{shown.source}</p>
+        {shown.country && <p>Country: {shown.country.source}</p>}
+        {near && <Disclaimer variant="inline" />}
+      </details>
+    </section>
+  );
+}
+
+/** "Read aloud": the entry's recording (or the browser's voice), with pause and stop. */
+function ReadAloud({ entry }: { entry: JournalEntry }) {
+  const [status, setStatus] = useState<'idle' | 'playing' | 'paused'>('idle');
+  const reader = useRef<Reader | null>(null);
+  // Turning the page (this unmounts) or closing the diary stops the voice.
+  useEffect(
+    () => () => {
+      reader.current?.stop();
+      reader.current = null;
+    },
+    [],
+  );
+  if (!canReadAloud(entry)) return null;
+
+  const stop = () => {
+    reader.current?.stop();
+    reader.current = null;
+    setStatus('idle');
+  };
+  const toggle = () => {
+    if (status === 'playing') {
+      reader.current?.pause();
+      setStatus('paused');
+    } else if (status === 'paused') {
+      reader.current?.resume();
+      setStatus('playing');
+    } else {
+      reader.current = readAloud(entry, () => {
+        reader.current = null;
+        setStatus('idle');
+      });
+      if (reader.current) setStatus('playing');
+    }
+  };
+
+  return (
+    <div className="diary-voice" data-status={status}>
+      <button
+        type="button"
+        className="cm-button cm-button--quiet"
+        onClick={toggle}
+        data-testid="diary-read-aloud"
+      >
+        <span aria-hidden="true">{status === 'playing' ? '❚❚' : '▶'}</span>{' '}
+        {status === 'playing' ? 'Pause' : status === 'paused' ? 'Resume' : 'Read aloud'}
+      </button>
+      {status !== 'idle' && (
+        <button type="button" className="diary-link" onClick={stop}>
+          Stop
+        </button>
+      )}
+      <span className="diary-voice__credit">
+        {entry.audio ? entry.audio.credit : 'Read by your browser’s voice'}
+      </span>
+    </div>
+  );
+}
+
+interface LeftProps {
+  entry: JournalEntry;
+  revealed: boolean;
+  onReveal: () => void;
+}
+
+/** Left-hand page: the date and the transcription, with its margin notes and footnotes. */
+function LeftPage({ entry, revealed, onReveal }: LeftProps) {
+  const live = useContext(LiveContext);
+  const tid = useTid();
+  const recordUrl = useAppStore(
+    (s) => s.journal?.pages.find((p) => p.id === entry.pageIds[0])?.recordUrl,
+  );
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const writer = WRITERS[entry.writer];
+  const tags = entry.sensitive ?? [];
+  const hidden = !revealed && tags.some((t) => COLLAPSING_TAGS.includes(t));
+
+  // Announce the new page to screen readers and keyboard users once it has turned.
+  useEffect(() => {
+    if (live) headingRef.current?.focus({ preventScroll: true });
+  }, [live, entry.id]);
+
+  return (
+    <>
+      <p className="diary-page__kicker">
+        {writer.name} · {writer.role}
+      </p>
+      <h3
+        id={live ? `${entry.id}-title` : undefined}
+        ref={headingRef}
+        tabIndex={-1}
+        className="diary-page__date"
+      >
+        {formatEntryDate(entry.date)}
+      </h3>
+      <p className="diary-badges">
+        <span className="diary-badge" data-status={entry.status} data-testid={tid('diary-status')}>
+          {STATUS_LABELS[entry.status]}
+        </span>
+        {tags.map((t) => (
+          <span key={t} className="diary-badge diary-badge--tag">
+            {TAG_LABELS[t] ?? t}
+          </span>
+        ))}
+      </p>
+
+      {hidden ? (
+        <div className="diary-gate" data-testid={tid('diary-sensitive')}>
+          <p>
+            This entry {tags.map((t) => TAG_LABELS[t] ?? t).join(' and ')}, in the words of a
+            colonial official.
+          </p>
+          <button type="button" className="cm-button" onClick={onReveal}>
+            Show the entry
+          </button>
+        </div>
+      ) : (
+        <>
+          {live && <ReadAloud entry={entry} />}
+          <blockquote className="diary-quote" cite={recordUrl}>
+            <p className="diary-label">
+              As written by {writer.name} (headed “{entry.dateAsWritten}”)
+            </p>
+            <p className="diary-text" lang="en" data-testid={tid('diary-text')}>
+              <Transcription text={entry.text} />
+            </p>
+            {entry.marginNotes.length > 0 && (
+              <aside className="diary-margin" aria-label="Notes in the margin">
+                <p className="diary-label">In the margin</p>
+                {entry.marginNotes.map((n, i) => (
+                  <p key={i} className="diary-margin__note" data-testid={tid('diary-margin-note')}>
+                    <Transcription text={n} />
+                  </p>
+                ))}
+              </aside>
+            )}
+            {entry.footnotes.length > 0 && (
+              <ol className="diary-footnotes" aria-label="Thomas’s notes">
+                {entry.footnotes.map((n, i) => (
+                  <li key={i} data-testid={tid('diary-footnote')}>
+                    <span aria-hidden="true">✓ </span>
+                    <Transcription text={n} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </blockquote>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Right-hand page: the picture, where it happened, the names and the manuscript itself. */
+function RightPage({ entry, revealed }: { entry: JournalEntry; revealed: boolean }) {
+  const journal = useAppStore((s) => s.journal)!;
+  const pages = entry.pageIds
+    .map((id) => journal.pages.find((p) => p.id === id))
+    .filter((p): p is JournalPage => Boolean(p));
+  const hidden = !revealed && (entry.sensitive ?? []).some((t) => COLLAPSING_TAGS.includes(t));
+  const reader = useAppStore((s) => s.view === 'reader');
+  const facsimiles = (
+    <div className="diary-pages">
+      {pages.map((p) => (
+        <Facsimile key={p.id} page={p} />
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      {entry.image && (
+        <figure className="diary-figure">
+          <img
+            src={`${import.meta.env.BASE_URL}${entry.image.src}`}
+            alt={entry.image.alt}
+            width={960}
+            height={960}
+          />
+          <figcaption>{entry.image.credit}</figcaption>
+        </figure>
+      )}
+      {/* Reader View: the manuscript sits with the illustration, ahead of the map details. */}
+      {reader && facsimiles}
+      <Where entry={entry} places={journal.places} />
+      {!hidden && entry.people.length > 0 && (
+        <p className="diary-note">
+          Names as written: {entry.people.map((p) => plainText(p)).join(', ')}.
+          {entry.people.some((p) => p.includes('[?]')) && ' Some readings are uncertain.'}
+        </p>
+      )}
+      {!reader && facsimiles}
+      <p className="diary-credit">
+        Manuscript: {pages[0]?.callNumber}. {CREDIT}.
+      </p>
+    </>
+  );
+}
+
+interface Turn {
+  from: string;
+  to: string;
+  dir: 'next' | 'prev';
+}
+
+/** The open book: two pages (one column on narrow screens) and, while turning, the moving leaf. */
+function Book({
+  shown,
+  turn,
+  spread,
+}: {
+  shown: JournalEntry;
+  turn: Turn | null;
+  spread: boolean;
+}) {
+  const entries = useAppStore((s) => s.journal?.entries) ?? [];
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
+  const from = shown;
+  const to = (turn && entries.find((e) => e.id === turn.to)) || shown;
+  const next = turn?.dir !== 'prev';
+
+  const left = (e: JournalEntry) => (
+    <LeftPage
+      entry={e}
+      revealed={revealed.has(e.id)}
+      onReveal={() => setRevealed((r) => new Set(r).add(e.id))}
+    />
+  );
+  const right = (e: JournalEntry) => <RightPage entry={e} revealed={revealed.has(e.id)} />;
+
+  // What lies flat, and what is on the two faces of the turning leaf.
+  // Spread, forwards: the right page lifts and lands face down on the left, showing the new left
+  // page on its back and uncovering the new right page. Backwards is the mirror image.
+  // One column: the whole page lifts away (forwards) or is laid back down (backwards).
+  let baseLeft = shown;
+  let baseRight = shown;
+  let front: ReactNode = null;
+  let back: ReactNode = null;
+  if (turn && spread) {
+    baseLeft = next ? from : to;
+    baseRight = next ? to : from;
+    front = next ? right(from) : left(from);
+    back = next ? left(to) : right(to);
+  } else if (turn) {
+    baseLeft = baseRight = next ? to : from;
+    front = left(next ? from : to);
+  }
+
+  return (
+    <div className="book" data-layout={spread ? 'spread' : 'single'}>
+      <div className="book__cover">
+        <div
+          className="book__block"
+          data-testid={turn ? undefined : 'diary-page'}
+          aria-labelledby={turn ? undefined : `${shown.id}-title`}
+          role="group"
+        >
+          <LiveContext value={!turn}>
+            <div className="book__scroll" inert={turn !== null}>
+              <div className="book__page book__page--left" key={`l-${baseLeft.id}`}>
+                {left(baseLeft)}
+              </div>
+              <div className="book__page book__page--right" key={`r-${baseRight.id}`}>
+                {right(baseRight)}
+              </div>
+            </div>
+          </LiveContext>
+          <div className="book__spine" aria-hidden="true" />
+          {turn && (
+            <LiveContext value={false}>
+              <div className="book__leaf" data-dir={turn.dir} aria-hidden="true" inert>
+                <div className="book__face book__face--front book__page">{front}</div>
+                <div className="book__face book__face--back book__page">{back}</div>
+              </div>
+            </LiveContext>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ShelfProps {
+  journals: JournalInfo[];
+  /** Where the reader left each journal during this visit. */
+  lastRead: Readonly<Record<string, string>>;
+  onOpen: (journal: JournalInfo) => void;
+}
+
+/** The shelf: every transcribed journal as a closed book. Opening one goes to its pages. */
+function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
+  const entries = useAppStore((s) => s.journal?.entries) ?? [];
+  return (
+    <div className="shelf" data-testid="journal-shelf">
+      <p className="shelf__intro">
+        {journals.length === 1 ? 'One journal has' : `${journals.length} journals have`} been
+        transcribed so far. Choose one to open it.
+      </p>
+      <ul className="shelf__list">
+        {journals.map((j) => {
+          const writer = WRITERS[j.writer];
+          const resume = entries.find((e) => e.id === lastRead[j.id]);
+          const years = [j.firstDate.slice(0, 4), j.lastDate.slice(0, 4)];
+          return (
+            <li key={j.id}>
+              <button
+                type="button"
+                className="shelf-book"
+                onClick={() => onOpen(j)}
+                data-testid={`journal-open-${j.id}`}
+              >
+                <span className="shelf-book__cover" aria-hidden="true">
+                  <span className="shelf-book__label">
+                    {writer.name.split(' ').at(-1)}
+                    <br />
+                    {years[0] === years[1] ? years[0] : `${years[0]}–${years[1]?.slice(2)}`}
+                  </span>
+                </span>
+                <span className="shelf-book__info">
+                  <span className="shelf-book__writer">
+                    {writer.name} · {writer.role}
+                  </span>
+                  <strong className="shelf-book__title">{j.title}</strong>
+                  <span className="shelf-book__summary">{j.summary}</span>
+                  <span className="shelf-book__facts">
+                    {j.entryCount} {j.entryCount === 1 ? 'entry' : 'entries'},{' '}
+                    {formatShortDate(j.firstDate)} to {formatShortDate(j.lastDate)} · {j.pageCount}
+                    {j.imageCount ? ` of ${j.imageCount}` : ''} pages transcribed · {j.callNumber}
+                  </span>
+                  <span className="shelf-book__open">
+                    {resume ? `Continue at ${formatShortDate(resume.date)}` : 'Open the journal'}{' '}
+                    <span aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="shelf__more">More journals will appear here as they are transcribed.</p>
+    </div>
+  );
+}
+
+export function Diary() {
+  const journal = useAppStore((s) => s.journal);
+  const selectedEntryId = useAppStore((s) => s.selectedEntryId);
+  const placeFilter = useAppStore((s) => s.journalPlaceFilter);
+  const reducedMotion = useAppStore((s) => s.reducedMotion);
+  const { selectEntry, showShelf, setJournalPlaceFilter } = useAppStore.getState();
+  const reader = useAppStore((s) => s.view === 'reader');
+  const wide = useMediaQuery(SPREAD_QUERY);
+  const readerWide = useMediaQuery(READER_SPREAD_QUERY);
+  const spread = reader ? readerWide : wide;
+  const [accepted, setAccepted] = useState(readAccepted);
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const id = useId();
+
+  // No entry selected: the shelf. An entry selected: its journal lies open at that entry.
+  const selected = journal?.entries.find((e) => e.id === selectedEntryId) ?? null;
+  const book = journal?.journals.find((j) => j.id === selected?.journalId) ?? null;
+  const entries = useMemo(
+    () => journal?.entries.filter((e) => e.journalId === book?.id) ?? [],
+    [journal, book],
+  );
+  const index = selected ? entries.indexOf(selected) : -1;
+  const entry = index >= 0 ? (entries[index] ?? null) : null;
+  const [lastRead, setLastRead] = useState<Readonly<Record<string, string>>>({});
+
+  // The page on show trails the selection by one page turn.
+  const [shownId, setShownId] = useState<string | null>(null);
+  const [turn, setTurn] = useState<Turn | null>(null);
+  const shown = entries.find((e) => e.id === shownId) ?? null;
+  if (!entry && !turn && shownId !== null) {
+    setShownId(null); // back at the shelf: the next journal opens without a page turn
+  } else if (entry && !turn && shownId !== entry.id) {
+    if (!shown || reducedMotion || !accepted) {
+      setShownId(entry.id);
+    } else {
+      setTurn({
+        from: shown.id,
+        to: entry.id,
+        dir: index > entries.indexOf(shown) ? 'next' : 'prev',
+      });
+    }
+  }
+  useEffect(() => {
+    if (!turn) return;
+    playPageTurn(TURN_MS / 1000);
+    const done = setTimeout(() => {
+      setShownId(turn.to);
+      setTurn(null);
+    }, TURN_MS);
+    return () => clearTimeout(done);
+  }, [turn]);
+
+  // An unknown `?j=` falls back to the shelf.
+  useEffect(() => {
+    if (journal && selectedEntryId && !selected) showShelf();
+  }, [journal, selectedEntryId, selected, showShelf]);
+
+  const openJournal = (j: JournalInfo) => {
+    const all = journal?.entries ?? [];
+    const target =
+      all.find((e) => e.id === lastRead[j.id]) ?? all.find((e) => e.journalId === j.id);
+    if (target) selectEntry(target.id);
+  };
+  const backToShelf = () => {
+    if (book && entry) setLastRead((r) => ({ ...r, [book.id]: entry.id }));
+    setContentsOpen(false);
+    showShelf();
+  };
+
+  // A marker click narrows the contents to that place and shows them.
+  const filterPlace = journal?.places.find((p) => p.id === placeFilter) ?? null;
+  const listed = useMemo(
+    () =>
+      // A place filter (from a map pin) replaces the text search rather than narrowing it.
+      filterPlace
+        ? entries.filter((e) => e.placeIds.includes(filterPlace.id))
+        : searchEntries(entries, query),
+    [entries, query, filterPlace],
+  );
+  const showContents = contentsOpen || filterPlace !== null;
+
+  const go = (to: number) => {
+    const next = entries[to];
+    if (next) selectEntry(next.id);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (!accepted || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, [tabindex="0"]')) return;
+    if (e.key === 'ArrowLeft') go(index - 1);
+    else if (e.key === 'ArrowRight') go(index + 1);
+  };
+
+  return (
+    <aside
+      className="diary cm-theme"
+      aria-labelledby={`${id}-title`}
+      onKeyDown={onKeyDown}
+      data-testid="diary"
+    >
+      <header className="diary__header">
+        {book && accepted && (
+          <button
+            type="button"
+            className="cm-button cm-button--quiet"
+            onClick={backToShelf}
+            data-testid="diary-shelf"
+          >
+            <span aria-hidden="true">‹</span> All journals
+          </button>
+        )}
+        <div className="diary__heading">
+          <h2 id={`${id}-title`} className="diary__title">
+            {book && accepted ? book.title : 'Protector journals'}
+          </h2>
+          <p className="diary__subtitle">
+            {book && accepted
+              ? `${WRITERS[book.writer].name} · ${book.callNumber}`
+              : 'Port Phillip Aboriginal Protectorate'}
+          </p>
+        </div>
+        <ViewSwitch />
+      </header>
+
+      {!accepted ? (
+        <div className="diary-notice" role="note" data-testid="diary-notice">
+          <h3>Before you read</h3>
+          <p>
+            These journals were written by colonial officials. They use the language and attitudes
+            of their time, which are offensive today, and they describe Aboriginal people and
+            cultural practices from an outsider’s point of view.
+          </p>
+          <p>
+            Aboriginal and Torres Strait Islander readers are advised that the records name and
+            describe people who have died.
+          </p>
+          <p>
+            The transcriptions are a machine-assisted draft and have not yet been reviewed with
+            Traditional Owners. Names and words in language are the least certain readings.
+          </p>
+          <button
+            type="button"
+            className="cm-button"
+            onClick={() => {
+              try {
+                window.localStorage.setItem(NOTICE_STORAGE_KEY, '1');
+              } catch {
+                // storage blocked: the notice comes back next visit
+              }
+              setAccepted(true);
+            }}
+            data-testid="diary-accept"
+          >
+            Continue to the journals
+          </button>
+        </div>
+      ) : !journal || (selectedEntryId && (!entry || !shown)) ? (
+        <p className="diary-note" role="status">
+          Loading the journals…
+        </p>
+      ) : !entry || !shown ? (
+        <Shelf journals={journal.journals} lastRead={lastRead} onOpen={openJournal} />
+      ) : (
+        <>
+          <nav className="diary-nav" aria-label="Journal entries">
+            <button
+              type="button"
+              className="cm-button cm-button--quiet"
+              onClick={() => go(index - 1)}
+              disabled={index <= 0}
+              data-testid="diary-prev"
+            >
+              <span aria-hidden="true">‹</span> Earlier
+            </button>
+            <button
+              type="button"
+              className="diary-nav__where"
+              aria-expanded={showContents}
+              aria-controls={`${id}-contents`}
+              onClick={() => {
+                if (showContents) setJournalPlaceFilter(null);
+                setContentsOpen(!showContents);
+              }}
+              data-testid="diary-contents-toggle"
+            >
+              Entry {index + 1} of {entries.length} <span aria-hidden="true">▾</span>
+            </button>
+            <button
+              type="button"
+              className="cm-button cm-button--quiet"
+              onClick={() => go(index + 1)}
+              disabled={index >= entries.length - 1}
+              data-testid="diary-next"
+            >
+              Later <span aria-hidden="true">›</span>
+            </button>
+          </nav>
+
+          <div id={`${id}-contents`} className="diary-contents" hidden={!showContents}>
+            {!filterPlace && (
+              <>
+                <label className="visually-hidden" htmlFor={`${id}-search`}>
+                  Search the journal
+                </label>
+                <input
+                  id={`${id}-search`}
+                  type="search"
+                  className="diary-search"
+                  placeholder="Search names, places, words"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  data-testid="diary-search"
+                />
+              </>
+            )}
+            {filterPlace && (
+              <p className="diary-note">
+                Entries that mention <q>{filterPlace.nameAsWritten}</q>.{' '}
+                <button
+                  type="button"
+                  className="diary-link"
+                  onClick={() => setJournalPlaceFilter(null)}
+                >
+                  Show all
+                </button>
+              </p>
+            )}
+            <ol className="diary-contents__list">
+              {listed.map((e) => (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    aria-current={e.id === entry.id ? 'true' : undefined}
+                    onClick={() => {
+                      selectEntry(e.id);
+                      setContentsOpen(false);
+                      setJournalPlaceFilter(null);
+                    }}
+                    data-testid={`diary-entry-${e.id}`}
+                  >
+                    <span className="diary-contents__date">{formatShortDate(e.date)}</span>
+                    <span className="diary-contents__gist">
+                      {e.marginNotes[0] ? plainText(e.marginNotes[0]) : plainText(e.text)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p className="diary-note" role="status">
+              {listed.length === 0
+                ? 'No entries match.'
+                : filterPlace || query.trim()
+                  ? `${listed.length} of ${entries.length} entries`
+                  : ''}
+            </p>
+          </div>
+
+          <Book shown={shown} turn={turn} spread={spread} />
+        </>
+      )}
+    </aside>
+  );
+}

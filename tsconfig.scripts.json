@@ -20,5 +20,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["scripts", "tests/unit/nations-data.test.ts"]
+  "include": ["scripts", "tests/unit/nations-data.test.ts", "tests/unit/journals.test.ts"]
 }
