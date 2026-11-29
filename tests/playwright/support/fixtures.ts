@@ -32,6 +32,12 @@ export const test = base.extend<Fixtures>({
             localStorage.setItem('country-map:gestures-seen', '1');
           }
           localStorage.setItem('country-map:sound-muted', '1');
+          // Specs written for the map start there with the nations list open, not on the home
+          // page; a spec that wants the home page goes to `/?v=home`.
+          localStorage.setItem('country-map:start-view', 'map');
+          if (!localStorage.getItem('country-map:nations-panel')) {
+            localStorage.setItem('country-map:nations-panel', 'open');
+          }
         } catch {
           // about:blank and other opaque origins have no storage
         }

@@ -25,5 +25,5 @@
   },
   "include": ["tests", "playwright.config.ts"],
   /* Type-checked by tsconfig.scripts.json with the data scripts it imports. */
-  "exclude": ["tests/unit/nations-data.test.ts"]
+  "exclude": ["tests/unit/nations-data.test.ts", "tests/unit/journals.test.ts"]
 }

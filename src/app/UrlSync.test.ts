@@ -21,7 +21,14 @@ const base = {
 
 describe('parseUrlState', () => {
   it('returns nulls for an empty query', () => {
-    expect(parseUrlState('')).toEqual({ n: null, layers: null, exaggeration: null, sunHour: null });
+    expect(parseUrlState('')).toEqual({
+      n: null,
+      layers: null,
+      exaggeration: null,
+      sunHour: null,
+      j: null,
+      view: null,
+    });
   });
 
   it('reads n, l and x', () => {
@@ -30,6 +37,8 @@ describe('parseUrlState', () => {
       layers: { ...ALL_OFF, imagery: true, relief: true },
       exaggeration: 2.1,
       sunHour: null,
+      j: null,
+      view: null,
     });
   });
 
@@ -106,7 +115,14 @@ describe('serialiseUrlState', () => {
       sunHour: 17.75,
     };
     const parsed = parseUrlState(serialiseUrlState(state));
-    expect(parsed).toEqual({ n: 'W9', layers: state.layers, exaggeration: 1.8, sunHour: 17.75 });
+    expect(parsed).toEqual({
+      n: 'W9',
+      layers: state.layers,
+      exaggeration: 1.8,
+      sunHour: 17.75,
+      j: null,
+      view: null,
+    });
   });
 });
 
@@ -175,5 +191,46 @@ describe('store integration', () => {
     useAppStore.getState().select('W9');
     vi.advanceTimersByTime(1000);
     expect(replaceState).toHaveBeenCalledTimes(writes);
+  });
+});
+
+describe('?j= (WS10 journal entry)', () => {
+  it('is parsed, written back and opens the diary on boot', () => {
+    expect(parseUrlState('?j=thomas-1839-01-24').j).toBe('thomas-1839-01-24');
+    expect(serialiseUrlState({ ...base, selectedEntryId: 'thomas-1839-01-24' }, '?j=old&k=1')).toBe(
+      '?k=1&j=thomas-1839-01-24',
+    );
+    expect(serialiseUrlState(base, '?j=old')).toBe('');
+    const before = useAppStore.getState();
+    try {
+      expect(applyUrlToStore(useAppStore, '?n=L3&j=thomas-1839-01-24')).toBeNull();
+      expect(useAppStore.getState()).toMatchObject({
+        selectedEntryId: 'thomas-1839-01-24',
+        diaryOpen: true,
+      });
+    } finally {
+      useAppStore.setState(before, true);
+    }
+  });
+});
+
+describe('?v= (view)', () => {
+  it('is parsed, written back and picks the view on boot', () => {
+    expect(parseUrlState('?v=reader').view).toBe('reader');
+    expect(parseUrlState('?v=home').view).toBe('home');
+    expect(parseUrlState('?v=nonsense').view).toBeNull();
+    expect(serialiseUrlState({ ...base, view: 'map' }, '?v=reader')).toBe('?v=map');
+    expect(serialiseUrlState({ ...base, view: 'home' }, '?v=reader')).toBe('');
+    const before = useAppStore.getState();
+    try {
+      expect(applyUrlToStore(useAppStore, '?v=reader&j=thomas-1839-01-24')).toBeNull();
+      expect(useAppStore.getState()).toMatchObject({ view: 'reader', diaryOpen: true });
+      expect(applyUrlToStore(useAppStore, '?j=thomas-1839-01-24')).toBeNull();
+      expect(useAppStore.getState().view).toBe('interactive');
+      expect(applyUrlToStore(useAppStore, '?n=L3')).toBe('L3');
+      expect(useAppStore.getState()).toMatchObject({ view: 'map', diaryOpen: false });
+    } finally {
+      useAppStore.setState(before, true);
+    }
   });
 });

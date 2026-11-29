@@ -1,0 +1,206 @@
+/* Home page and the view switcher. */
+.home {
+  --paper: #fbf6ea;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 56px) 32px;
+  background: radial-gradient(120% 80% at 50% 0%, #3d2e21, #17110c 70%);
+  color: var(--paper);
+  text-align: center;
+}
+.home > * {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.home :focus-visible {
+  outline: 2px solid var(--flag-yellow);
+  outline-offset: 3px;
+}
+.home__kicker {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+/* The name is written over an older, fainter line that still shows through. */
+.home__title {
+  position: relative;
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(3.2rem, 10vw, 7rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 60%);
+}
+.home__ghost {
+  position: absolute;
+  inset: 12% 0 auto;
+  color: transparent;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px rgb(222 184 135 / 30%);
+  text-shadow: none;
+  rotate: -3deg;
+  pointer-events: none;
+}
+.home__tagline {
+  margin: 6px 0 0;
+  color: #deb887;
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-style: italic;
+}
+.home__lede {
+  max-width: 62ch;
+  margin: 14px auto 0;
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.55;
+  opacity: 0.88;
+}
+.home__art {
+  margin-top: 22px;
+  margin-bottom: 0;
+}
+.home__art img {
+  display: block;
+  width: 100%;
+  /* Short enough that the three views sit on the first screen. */
+  height: clamp(170px, 30dvh, 400px);
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 65%);
+}
+.home__art figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.home__views {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  text-align: left;
+}
+.home-view {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 20px;
+  border: 1px solid rgb(251 246 234 / 18%);
+  border-radius: 10px;
+  background: var(--paper);
+  color: #2a241b;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 45%);
+  cursor: pointer;
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease;
+}
+.home-view:hover,
+.home-view:focus-visible {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 55%);
+}
+.home-view__art {
+  color: #5b2f1c;
+}
+.home-view__title {
+  font-family: var(--serif);
+  font-size: 1.45rem;
+}
+.home-view__text {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.home-view__go {
+  margin-top: 6px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--flag-yellow);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+.home__foot {
+  margin-top: 28px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.72;
+}
+.home__foot p {
+  max-width: 78ch;
+  margin: 0 auto 8px;
+}
+@media (max-width: 760px) {
+  .home__views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-view {
+    transition: none;
+  }
+}
+
+/* ---- View switcher (journal header and map) ---- */
+.view-switch {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+}
+.view-switch button {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 560;
+  line-height: 22px;
+}
+.view-switch button:hover {
+  background: var(--hover-bg);
+  color: var(--hover-fg);
+}
+.view-switch button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg-raised);
+}
+.view-switch button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.diary .view-switch button:focus-visible {
+  outline-color: var(--flag-yellow);
+}
+
+/* Map View: the switcher sits at the bottom centre of the map, clear of the rows of buttons. */
+.app__bottom-center {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 38px;
+  translate: -50% 0;
+}
+.app__top-left {
+  display: flex;
+  gap: 8px;
+}
+.app__bottom-left {
+  flex-wrap: wrap-reverse;
+  max-width: calc(100% - 64px);
+}

@@ -99,6 +99,8 @@ export function LayerControls({
   const exaggeration = useAppStore((s) => s.exaggeration);
   const sunHour = useAppStore((s) => s.sunHour);
   const flying = useAppStore((s) => s.cameraState === 'flying');
+  const hasJournal = useAppStore((s) => s.journal !== null);
+  const showJournalLayer = useAppStore((s) => s.showJournalLayer);
   const { toggleLayer, setExaggeration, setSunHour } = useAppStore.getState();
   const [open, setOpen] = useState(startOpen);
   const { zoom, flat } = useCamera(map);
@@ -158,6 +160,19 @@ export function LayerControls({
               </div>
             );
           })}
+          {hasJournal && (
+            <div className="layer-controls__item">
+              <label className="layer-controls__row">
+                <input
+                  type="checkbox"
+                  checked={showJournalLayer}
+                  onChange={() => useAppStore.getState().toggleJournalLayer()}
+                  data-testid="layer-toggle-journal"
+                />
+                Journal places
+              </label>
+            </div>
+          )}
         </fieldset>
         <div className="layer-controls__section">
           <label htmlFor={sliderId} className="layer-controls__slider-label">

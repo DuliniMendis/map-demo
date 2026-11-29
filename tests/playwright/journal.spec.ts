@@ -1,0 +1,162 @@
+import { expect, test } from './support/fixtures.ts';
+import { getCamera, waitForMapIdle, SLOW } from './support/map.ts';
+
+// WS10: the diary (docs/workstreams/WS10-journal-diary.md §7).
+const ENTRY = 'thomas-1839-01-24';
+const YARRA_CAMP = { lng: 144.9745, lat: -37.8245 };
+
+test.describe('journal diary', () => {
+  test.beforeEach(async ({ context }) => {
+    // The manuscript page comes live from the State Library's IIIF server; stand in a local image.
+    await context.route('https://files-collection.sl.nsw.gov.au/**', (route) =>
+      route.fulfill({ path: 'tests/fixtures/tiles/fallback/imagery-256.png' }),
+    );
+  });
+
+  test('select an entry: text and notes show, the map flies there, the page image loads', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await waitForMapIdle(page);
+    await page.getByTestId('view-interactive').click();
+    await expect(page.getByTestId('diary-notice')).toBeVisible();
+    await page.getByTestId('diary-accept').click();
+
+    // The shelf lists the journals; opening one shows its first entry.
+    const shelf = page.getByTestId('journal-shelf');
+    await expect(shelf.getByRole('button')).toHaveCount(1);
+    await expect(shelf).toContainText('8 entries');
+    await shelf.getByTestId('journal-open-thomas-1839').click();
+    await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
+      'Friday 4 January 1839',
+    );
+
+    await page.getByTestId('diary-contents-toggle').click();
+    await page.getByTestId('diary-search').fill('Wonguim');
+    await expect(page.getByTestId('diary-entry-thomas-1839-01-14')).toBeVisible();
+    await expect(page.getByTestId(`diary-entry-${ENTRY}`)).toHaveCount(0);
+    await page.getByTestId('diary-search').fill('');
+    await page.getByTestId(`diary-entry-${ENTRY}`).click();
+
+    await expect(page).toHaveURL(new RegExp(`[?&]j=${ENTRY}(&|$)`));
+    const diary = page.getByTestId('diary-page');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Thursday 24 January 1839');
+    await expect(diary.getByTestId('diary-status')).toContainText('Draft');
+    await expect(diary.getByTestId('diary-country')).toContainText('Wurundjeri Woi-wurrung');
+
+    // Tagged entries sit behind a click-through.
+    await expect(diary.getByTestId('diary-text')).toHaveCount(0);
+    await diary.getByTestId('diary-sensitive').getByRole('button').click();
+    await expect(diary.getByTestId('diary-text')).toContainText('holding up a 4 lb loaf');
+    await expect(diary.getByTestId('diary-margin-note')).toContainText('My first breakfast Party');
+    await expect(diary.getByTestId('diary-footnote')).toContainText('perforated');
+
+    await expect
+      .poll(async () => (await getCamera(page)).zoom, { timeout: 30_000 * SLOW })
+      .toBeGreaterThan(12);
+    await waitForMapIdle(page);
+    const camera = await getCamera(page);
+    expect(camera.lng).toBeCloseTo(YARRA_CAMP.lng, 2);
+    expect(camera.lat).toBeCloseTo(YARRA_CAMP.lat, 2);
+    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveAttribute(
+      'data-target',
+      'true',
+    );
+
+    await diary.getByTestId('view-page-11').click();
+    const image = diary.getByTestId('page-image');
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
+  test('Later turns the page and the entry can be read aloud', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?j=thomas-1839-01-04');
+    const diary = page.getByTestId('diary-page');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Friday 4 January 1839');
+
+    await page.getByTestId('diary-next').click();
+    await expect(page.locator('.book__leaf')).toBeVisible();
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Sunday 13 January 1839');
+    await expect(page.locator('.book__leaf')).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]j=thomas-1839-01-13(&|$)/);
+
+    const read = diary.getByTestId('diary-read-aloud');
+    await read.click();
+    await expect(read).toContainText('Pause');
+    await page.getByTestId('diary-prev').click();
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Friday 4 January 1839');
+    await expect(diary.getByTestId('diary-read-aloud')).toContainText('Read aloud');
+  });
+
+  test(`deep link ?j=${ENTRY} restores the entry and the camera`, async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto(`/?j=${ENTRY}`);
+    await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
+      'Thursday 24 January 1839',
+    );
+    await expect
+      .poll(async () => (await getCamera(page)).zoom, { timeout: 30_000 * SLOW })
+      .toBeGreaterThan(12);
+    const camera = await getCamera(page);
+    expect(camera.lng).toBeCloseTo(YARRA_CAMP.lng, 2);
+    await expect(page).toHaveURL(new RegExp(`[?&]j=${ENTRY}(&|$)`));
+  });
+
+  test('All journals goes back to the shelf, which remembers the place', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?j=thomas-1839-01-22');
+    await page.getByTestId('diary-shelf').click();
+    const open = page.getByTestId('journal-open-thomas-1839');
+    await expect(open).toContainText('Continue at 22 Jan 1839');
+    await expect(page).not.toHaveURL(/[?&]j=/);
+    await open.click();
+    await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
+      'Tuesday 22 January 1839',
+    );
+
+    // An unknown entry id lands on the shelf rather than an empty book.
+    await page.goto('/?j=nobody-1900-01-01');
+    await expect(page.getByTestId('journal-shelf')).toBeVisible();
+  });
+
+  test('the view switch moves between journal and map, and Map View drops ?j=', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto(`/?j=${ENTRY}`);
+    await expect(page.getByTestId('diary-page')).toBeVisible();
+    await expect(page.getByTestId('map-canvas')).toBeVisible();
+
+    // Reader View: the journal alone, with the manuscript page already on show.
+    await page.getByTestId('view-reader').click();
+    await expect(page).toHaveURL(/[?&]v=reader(&|$)/);
+    await expect(page.getByTestId('map-canvas')).toHaveCount(0);
+    await expect(page.getByTestId('diary-page').getByTestId('page-image').first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`[?&]j=${ENTRY}(&|$)`));
+
+    // Map View: the map alone; the nations list is a button away.
+    await page.getByTestId('view-map').click();
+    await expect(page.getByTestId('diary')).toHaveCount(0);
+    await expect(page.getByTestId('map-canvas')).toBeVisible();
+    await expect(page.getByTestId('side-panel')).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]j=/);
+    await page.getByTestId('nations-toggle').click();
+    await expect(page.getByTestId('side-panel')).toHaveCount(0);
+
+    // A journal pin on the map opens the journal beside it.
+    await page.getByTestId('journal-pin-yarra-camp-1839').getByRole('button').click();
+    await expect(page.getByTestId('diary-page')).toBeVisible();
+    await expect(page).toHaveURL(/[?&]v=interactive(&|$)/);
+  });
+});

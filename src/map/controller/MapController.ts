@@ -10,6 +10,7 @@ import {
   planOverview,
   type CameraPose,
   type FlightStep,
+  type FlightTarget,
   type Viewport,
 } from './choreography';
 
@@ -92,6 +93,24 @@ export class MapController {
     if (token !== this.flightId) return;
     this.setState('idle');
     if (arrived) this.markers.pulse();
+  }
+
+  /**
+   * WS10: the same choreography to any point (a journal place). Leaves the nation markers alone.
+   * `key` only labels the flight for `onStep`.
+   */
+  async flyToPoint(key: string, target: FlightTarget): Promise<void> {
+    const token = this.beginFlight();
+    await this.waitForTerrain();
+    if (token !== this.flightId) return;
+    const pose = this.currentPose();
+    const start = isNearOverview(pose) ? null : pose;
+    const steps = planFlight(start, target, this.opts.reducedMotion(), {
+      viewport: this.viewport(),
+    });
+    await this.runSteps(token, `place:${key}`, steps);
+    if (token !== this.flightId) return;
+    this.setState('idle');
   }
 
   /** Back to OVERVIEW_CAMERA. Selection is left alone (call `setSelected(null)` to clear it). */

@@ -1,6 +1,11 @@
 import type * as maplibregl from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { loadNations } from '../data/loadNations';
+import { Home, PROJECT_NAME, PROJECT_TAGLINE } from '../home/Home';
+import { ViewSwitch } from '../home/ViewSwitch';
+import { Diary } from '../journal/Diary';
+import { JournalLayer } from '../journal/JournalLayer';
+import { loadJournals } from '../journal/loadJournals';
 import { MapView } from '../map/MapView';
 import { useAppStore } from '../store/useAppStore';
 import { About } from './About';
@@ -69,6 +74,8 @@ export function App({ bootNationId = null }: AppProps) {
     s.selectedId === null ? null : (s.nations.find((n) => n.id === s.selectedId) ?? null),
   );
   const cameraState = useAppStore((s) => s.cameraState);
+  const view = useAppStore((s) => s.view);
+  const nationsPanelOpen = useAppStore((s) => s.nationsPanelOpen);
 
   // Boot step 2: load nations, then apply the deep-linked selection (unknown id → overview).
   useEffect(() => {
@@ -97,6 +104,23 @@ export function App({ bootNationId = null }: AppProps) {
     if (load.kind !== 'ready') return;
     return startUrlWriter(useAppStore);
   }, [load.kind]);
+
+  // WS10: the journal is optional; without it the Diary button simply doesn't show.
+  useEffect(() => {
+    let cancelled = false;
+    loadJournals()
+      .then((journal) => {
+        if (!cancelled) useAppStore.getState().setJournal(journal);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.warn('[App] journal not loaded', err);
+        useAppStore.getState().closeDiary();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -175,83 +199,139 @@ export function App({ bootNationId = null }: AppProps) {
     </button>
   );
 
+  const nationsButton = view === 'map' && (
+    <button
+      type="button"
+      className="btn overlay-panel"
+      aria-pressed={nationsPanelOpen}
+      onClick={() => useAppStore.getState().toggleNationsPanel()}
+      data-testid="nations-toggle"
+    >
+      Nations list
+    </button>
+  );
+
+  if (view === 'home') {
+    return (
+      <Home
+        onChoose={(v) => {
+          // The home page is the greeting; the Vision modal stays one click away.
+          closeVision();
+          useAppStore.getState().setView(v);
+        }}
+      />
+    );
+  }
+
+  // Reader View: the journal alone. Map View: the map alone (the nations list on request).
+  // Interactive View: both.
+  const showMap = view !== 'reader';
+  const showSide = view !== 'map' || nationsPanelOpen;
+
   return (
-    <div className="app">
+    <div className="app" data-view={view} data-side={showSide ? 'open' : 'closed'}>
       <header className="visually-hidden">
-        <h1>Country — First Nations of Australia in 3D</h1>
+        <h1>
+          {PROJECT_NAME}: {PROJECT_TAGLINE}
+        </h1>
       </header>
       {/* WS4's SidePanel renders its own <aside data-testid="side-panel">; this is layout only. */}
-      <div className="app__side">
-        {/* The disclaimer banner sits over the map (below), so the panel doesn't repeat it. */}
-        {load.kind === 'ready' && <SidePanel showDisclaimerBanner={false} />}
-        {load.kind === 'loading' && <ListSkeleton />}
-        {load.kind === 'error' && <LoadError message={load.message} onRetry={retry} />}
-      </div>
-
-      <main className="app__main">
-        <MapView
-          onController={setController}
-          onMap={setMap}
-          onDemFallback={onDemFallback}
-          onUnavailable={onMapUnavailable}
-        />
-
-        <div className="app__top-left">
-          {desktop && visionButton}
-          <button
-            type="button"
-            className="btn overlay-panel"
-            onClick={() => setAboutOpen(true)}
-            ref={aboutButtonRef}
-            data-testid="about-button"
-          >
-            About<span className="hide-narrow"> &amp; acknowledgement</span>
-          </button>
-          <TourButton />
-          {desktop && <SoundToggle />}
+      {showSide && (
+        <div className="app__side">
+          {/* The disclaimer banner sits over the map (below), so the panel doesn't repeat it. */}
+          {view !== 'map' && <Diary />}
+          {view === 'map' && load.kind === 'ready' && <SidePanel showDisclaimerBanner={false} />}
+          {view === 'map' && load.kind === 'loading' && <ListSkeleton />}
+          {view === 'map' && load.kind === 'error' && (
+            <LoadError message={load.message} onRetry={retry} />
+          )}
         </div>
-        {/* Narrow screens have no room beside the layer controls: Vision, sound and 2D/3D sit bottom-left. */}
-        {!desktop && (
-          <div className="app__bottom-left">
-            {visionButton}
-            <SoundToggle />
-            {map && <TiltControl map={map} />}
+      )}
+
+      {showMap && (
+        <main className="app__main">
+          <MapView
+            onController={setController}
+            onMap={setMap}
+            onDemFallback={onDemFallback}
+            onUnavailable={onMapUnavailable}
+          />
+
+          <div className="app__top-left">
+            {desktop && nationsButton}
+            {desktop && visionButton}
+            <button
+              type="button"
+              className="btn overlay-panel"
+              onClick={() => setAboutOpen(true)}
+              ref={aboutButtonRef}
+              data-testid="about-button"
+            >
+              About<span className="hide-narrow"> &amp; acknowledgement</span>
+            </button>
+            <TourButton />
+            {desktop && <SoundToggle />}
           </div>
-        )}
-        <PlaceFinder map={map} className="app__places" />
-        <div className="app__banner cm-theme">
-          <Disclaimer variant="banner" />
-        </div>
-        <div className="app__top-right">
-          {desktop && map && <TiltControl map={map} />}
-          <LayerControls onOverview={onOverview} map={map} />
-        </div>
-        {/* WS4's card positions itself (and sits above the bottom sheet on narrow screens). */}
-        {showCard &&
-          (desktop && map ? (
-            <PinnedCard map={map} nation={selected}>
+          {/* Narrow screens have no room beside the layer controls: Vision, sound and 2D/3D sit bottom-left. */}
+          {!desktop && (
+            <div className="app__bottom-left">
+              {view === 'map' && (
+                <button
+                  type="button"
+                  className="btn overlay-panel"
+                  onClick={() => useAppStore.getState().setView('home')}
+                  data-testid="view-home"
+                >
+                  Home
+                </button>
+              )}
+              {nationsButton}
+              {visionButton}
+              <SoundToggle />
+              {map && <TiltControl map={map} />}
+            </div>
+          )}
+          {desktop && view === 'map' && (
+            <div className="app__bottom-center">
+              <ViewSwitch />
+            </div>
+          )}
+          <JournalLayer map={map} controller={controller} />
+          <PlaceFinder map={map} className="app__places" />
+          <div className="app__banner cm-theme">
+            <Disclaimer variant="banner" />
+          </div>
+          <div className="app__top-right">
+            {desktop && map && <TiltControl map={map} />}
+            <LayerControls onOverview={onOverview} map={map} />
+          </div>
+          {/* WS4's card positions itself (and sits above the bottom sheet on narrow screens). */}
+          {showCard &&
+            (desktop && map ? (
+              <PinnedCard map={map} nation={selected}>
+                <InfoCard
+                  nation={selected}
+                  onClose={closeCard}
+                  onBackToOverview={onOverview}
+                  className="app__card"
+                />
+              </PinnedCard>
+            ) : (
               <InfoCard
                 nation={selected}
                 onClose={closeCard}
                 onBackToOverview={onOverview}
                 className="app__card"
               />
-            </PinnedCard>
-          ) : (
-            <InfoCard
-              nation={selected}
-              onClose={closeCard}
-              onBackToOverview={onOverview}
-              className="app__card"
-            />
-          ))}
-        <div className="app__bottom-right">
-          <Attribution entries={attribution} />
-        </div>
-        <Toast message={toast} />
-        <GestureHint map={map} suppressed={dialogOpen} />
-        <TourPanel aboutOpen={dialogOpen} onOverview={onOverview} />
-      </main>
+            ))}
+          <div className="app__bottom-right">
+            <Attribution entries={attribution} />
+          </div>
+          <Toast message={toast} />
+          <GestureHint map={map} suppressed={dialogOpen} />
+          <TourPanel aboutOpen={dialogOpen} onOverview={onOverview} />
+        </main>
+      )}
 
       <About
         open={aboutOpen}

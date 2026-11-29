@@ -1,0 +1,144 @@
+{
+  "_comment": "Hand-kept facts for the William Thomas journal pilot (WS10): where each entry took place, who is named, sensitivity tags and picture prompts. scripts/build-journals.ts joins this with transcriptions/. Every location is a draft until signed off (brief §9).",
+  "id": "thomas-1839",
+  "title": "Journal, 4 January 1839 – 25 September 1840",
+  "summary": "William Thomas’s first journal as Assistant Protector, begun the week he presented himself at Port Phillip and camped by the Yarra.",
+  "imageCount": 332,
+  "writer": "thomas",
+  "year": 1839,
+  "dir": "transcriptions/william-thomas-journal-1839",
+  "recordUrl": "https://collection.sl.nsw.gov.au/record/9arpwKEn",
+  "pagePrefix": "thomas-v1-i03",
+  "places": [
+    {
+      "id": "yarra-camp-1839",
+      "nameAsWritten": "our Tents by the Yarra Yarra",
+      "nameToday": "South bank of the Yarra (Birrarung), Melbourne",
+      "lngLat": [144.9745, -37.8245],
+      "precision": "approximate",
+      "source": "Which bank: R. Dredge, \"'An awful silence reigns': James Dredge at the Goulburn River\", La Trobe Journal 61 (1998), says Lonsdale showed the Protectors a spot to camp \"on the south side of the Yarra\". The journal agrees: Thomas takes a boat across the river to reach Melbourne (22 Jan) and the tents stand on a rise above the bank (24 Jan, 5 Feb). The exact bend is not identified in anything read so far; the point is placed on the rising ground of the south bank opposite the 1839 township and may be several hundred metres out. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. Thomas's own district covered the people he called the Warwoorong (Yarra) and Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "melbourne-1839",
+      "nameAsWritten": "Melbourne",
+      "nameToday": "Melbourne city centre (western end of the 1837 town grid)",
+      "lngLat": [144.959, -37.817],
+      "precision": "approximate",
+      "source": "The 1839 township stood on the north bank of the Yarra at the western end of today's city grid. The Police Magistrate's office and the Sunday School the journal mentions have not been located individually; the point marks the township as a whole. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "brickmakers-hut-1839",
+      "nameAsWritten": "the Brick Maker whose hut he was at",
+      "nameToday": "Southbank, Melbourne",
+      "lngLat": [144.965, -37.8215],
+      "precision": "approximate",
+      "source": "Thomas passes the hut on his way from the camp to Melbourne, before crossing the river, so it was on the south bank. The Southbank Heritage Trail (Melbourne Maritime Heritage Network, stop 5) puts the 1839 brickfields on the flats south of the river; another account has them starting on the north bank. The hut itself is not located; the point marks the south-bank flats. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "yarra-crossing-1839",
+      "nameAsWritten": "we crossed the Yarra together",
+      "nameToday": "Yarra River near Princes Bridge, Melbourne",
+      "lngLat": [144.9668, -37.8193],
+      "precision": "approximate",
+      "source": "Thomas says only that a boat was called. The usual crossing in 1838–39 was Watt's punt, just downstream of today's Princes Bridge (Port Phillip Pioneers Group, \"First punt across the Yarra\"); the point marks that crossing. Where this boat actually crossed is not known. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "port-phillip",
+      "nameAsWritten": "Port Phillip",
+      "nameToday": "Port Phillip District (the Melbourne settlement and the country around the bay)",
+      "lngLat": [144.93, -37.86],
+      "precision": "regional",
+      "source": "Thomas uses \"Port Phillip\" for the settlement and district, not a single spot. The point sits at the head of the bay only to give the region a marker."
+    },
+    {
+      "id": "sydney",
+      "nameAsWritten": "Sydney",
+      "nameToday": "Sydney",
+      "lngLat": [151.2093, -33.8688],
+      "precision": "regional",
+      "source": "Mentioned as a comparison only (Thomas spent some months in Sydney before sailing to Port Phillip); nothing in the entry happened there."
+    }
+  ],
+  "entries": {
+    "thomas-1839-01-04": {
+      "placeIds": ["yarra-camp-1839", "melbourne-1839", "port-phillip"],
+      "people": ["Mr Robinson"],
+      "image": {
+        "prompt": "A few white canvas bell tents pitched on a grassy rise above a wide, slow river lined with river red gums and tea-tree, low wooded hills beyond, early summer morning light.",
+        "alt": "Pencil sketch of canvas tents on a grassy rise above a river lined with gum trees."
+      }
+    },
+    "thomas-1839-01-13": {
+      "placeIds": ["melbourne-1839", "port-phillip"],
+      "image": {
+        "prompt": "A small rough timber schoolhouse and a scatter of wattle-and-daub huts along a dirt track in an 1830s frontier settlement, gum trees behind, a river in the distance.",
+        "alt": "Pencil sketch of a small timber schoolhouse and huts in an early settlement."
+      }
+    },
+    "thomas-1839-01-14": {
+      "placeIds": ["yarra-camp-1839", "sydney"],
+      "people": ["Ningerranow [?]"],
+      "sensitive": ["named-person"],
+      "image": {
+        "prompt": "The sun setting low behind tall gum trees across a wide river, seen from a grassy rise, long shadows over the river flats, a canvas tent at the edge of the view.",
+        "alt": "Pencil sketch of the sun setting behind gum trees across a river, seen from a camp on a rise."
+      }
+    },
+    "thomas-1839-01-15": {
+      "placeIds": ["yarra-camp-1839", "port-phillip"],
+      "people": ["Dr Gellies [?]", "Jack", "Sir Richd Burke"],
+      "sensitive": ["named-person"]
+    },
+    "thomas-1839-01-17": {
+      "placeIds": ["melbourne-1839"]
+    },
+    "thomas-1839-01-22": {
+      "placeIds": [
+        "brickmakers-hut-1839",
+        "yarra-crossing-1839",
+        "melbourne-1839",
+        "yarra-camp-1839"
+      ],
+      "people": ["Billy Lonsdale", "Captn Lonsdale"],
+      "sensitive": ["named-person"],
+      "image": {
+        "prompt": "A small rough brick-maker's hut with an open doorway and stacks of drying bricks on a muddy river flat, a wooden rowing boat drawn up on the bank, a wide river and gum trees behind.",
+        "alt": "Pencil sketch of a brick-maker's hut and stacked bricks beside a river, with a rowing boat on the bank."
+      }
+    },
+    "thomas-1839-01-24": {
+      "placeIds": ["yarra-camp-1839"],
+      "people": ["Jemmy", "Mrs T—", "the Hon. Miss M—"],
+      "sensitive": ["body-modification"],
+      "image": {
+        "prompt": "A plain wooden camp table outside the open door of a canvas tent, set with a large round loaf of bread, tin pint mugs and a kettle, a river and its wooded far bank beyond, early morning.",
+        "alt": "Pencil sketch of a camp table with a loaf of bread and tin mugs outside a tent, a river beyond."
+      }
+    },
+    "thomas-1839-02-05": {
+      "placeIds": ["yarra-camp-1839", "melbourne-1839"],
+      "people": ["Jemmy", "Wm"],
+      "sensitive": ["body-modification", "ceremony"],
+      "image": {
+        "prompt": "Night scene: a campfire burning on a hilltop beside canvas tents, one tent glowing from a lantern inside, gum trees lit by the firelight, a very dark sky.",
+        "alt": "Pencil sketch of a campfire at night beside tents, one lit from inside by a lantern."
+      }
+    }
+  }
+}
