@@ -784,8 +784,8 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
       <p className="shelf__more">
         The author portraits are redrawn by AI as pencil sketches from period portraits (William
         Thomas: photograph by Davies &amp; Co., c. 1860, State Library Victoria H2002.87; Georgiana
-        McCrae: her self-portrait of 1824; J. T. Gellibrand: an unattributed portrait). Elizabeth
-        Macarthur’s is a detail of her portrait in the State Library of New South Wales, DG 221.
+        McCrae: her self-portrait of 1824; J. T. Gellibrand: an unattributed portrait; Elizabeth
+        Macarthur: her portrait in the State Library of New South Wales, DG 221).
       </p>
     </div>
   );
