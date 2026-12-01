@@ -1,0 +1,100 @@
+{
+  "_comment": "Hand-kept facts for two pages of Georgiana McCrae's 1841 journal. Every location is a draft until signed off.",
+  "id": "mccrae-1841",
+  "title": "Our Voyage 1840 & Journal to Dec 31st 1841",
+  "summary": "Georgiana McCrae’s journal of the voyage out and her first year in Melbourne, in her own later fair copy.",
+  "imageCount": 119,
+  "writer": "mccrae",
+  "year": 1841,
+  "dir": "transcriptions/georgiana-mccrae-journal-1841",
+  "recordUrl": "https://handle.slv.vic.gov.au/10381/4357338",
+  "pagePrefix": "mccrae-voyage",
+  "credit": "State Library Victoria",
+  "voice": {
+    "id": "Xb7hH8MSUJpSbSDYk0k2",
+    "name": "Alice"
+  },
+  "places": [
+    {
+      "id": "argyle-cottage-1841",
+      "nameAsWritten": "Argyle Cottage",
+      "nameToday": "Melbourne city centre (western end)",
+      "lngLat": [144.9575, -37.8125],
+      "precision": "approximate",
+      "source": "The journal gives only the name. Little Lonsdale Street West is the location usually given for Argyle Cottage; that has not been checked against a primary source here, and the point marks the western end of that street. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "jolimont-1841",
+      "nameAsWritten": "Jolimont",
+      "nameToday": "Jolimont, East Melbourne",
+      "lngLat": [144.9836, -37.8172],
+      "precision": "approximate",
+      "source": "Charles La Trobe's cottage, Jolimont, stood on his land east of the township, in today's Jolimont. The point marks that area, not the cottage's footprint. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "yarra-allotment-1841",
+      "nameAsWritten": "the Allotment on the Yarra",
+      "nameToday": "Abbotsford, on the Yarra (Birrarung)",
+      "lngLat": [145.003, -37.804],
+      "precision": "approximate",
+      "source": "Her own note: nine and a half acres with a river frontage, \"from the top of Bourke Street East, 21 degrees North of East\". The house built there was Mayfield, in today's Abbotsford. The point is placed on the river at Abbotsford and may be several hundred metres out. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "dandenong-1841",
+      "nameAsWritten": "the Drs Station at Dandenong",
+      "nameToday": "Dandenong",
+      "lngLat": [145.215, -37.987],
+      "precision": "regional",
+      "source": "Dr Farquhar McCrae's station; the journal says only \"at Dandenong\". The point marks the town.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    }
+  ],
+  "entries": {
+    "mccrae-1841-03-10": {
+      "placeIds": [
+        "argyle-cottage-1841",
+        "jolimont-1841",
+        "yarra-allotment-1841",
+        "dandenong-1841"
+      ],
+      "people": ["Agnes", "Dr McCrae", "Mr Highett", "Jane", "Captain Gatenby", "Mr La Trobe"],
+      "image": {
+        "prompt": "A grassy riverside allotment thickly strewn with rounded basalt boulders, a slow river and gum trees behind, a saddled horse tethered to a tree.",
+        "alt": "Pencil sketch of a boulder-strewn allotment beside a river, with a saddled horse tethered to a tree."
+      }
+    },
+    "mccrae-1841-04-06": {
+      "placeIds": ["argyle-cottage-1841"],
+      "people": ["Willie", "Jenny [?]", "Dr McCrae"]
+    },
+    "mccrae-1841-05-03": {
+      "placeIds": ["yarra-allotment-1841", "argyle-cottage-1841"],
+      "people": [
+        "Dr McCrae",
+        "Mr Montgomery",
+        "Mr Eliot [?] Heriot",
+        "Agnes McCrae",
+        "Mr Highett",
+        "Mr Ephraim Howe",
+        "Elizabeth Locke",
+        "Mrs Simes [?]",
+        "Revd Jas Forbes"
+      ]
+    }
+  }
+}

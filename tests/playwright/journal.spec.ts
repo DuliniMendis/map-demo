@@ -24,7 +24,7 @@ test.describe('journal diary', () => {
 
     // The shelf lists the journals; opening one shows its first entry.
     const shelf = page.getByTestId('journal-shelf');
-    await expect(shelf.getByRole('button')).toHaveCount(2);
+    await expect(shelf.locator('.shelf-book')).toHaveCount(5);
     await expect(shelf).toContainText('8 entries');
     await shelf.getByTestId('journal-open-thomas-1839').click();
     await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
@@ -142,6 +142,101 @@ test.describe('journal diary', () => {
       'data-target',
       'true',
     );
+  });
+
+  test('the shelf filters by author and by type', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?v=reader');
+    const shelf = page.getByTestId('journal-shelf');
+    const books = shelf.locator('.shelf-book');
+    await expect(books).toHaveCount(5);
+    await expect(page.getByTestId('shelf-author-thomas')).toHaveText('William Thomas 2');
+    await expect(page.getByTestId('shelf-author-mccrae')).toHaveText('Georgiana McCrae 1');
+
+    await page.getByTestId('shelf-author-mccrae').click();
+    await expect(books).toHaveCount(1);
+    await expect(books).toContainText('Our Voyage 1840');
+
+    await page.getByTestId('shelf-author-all').click();
+    await page.getByTestId('shelf-kind-letters').click();
+    await expect(books).toHaveCount(2);
+    await expect(page.getByTestId('shelf-kind-letters')).toHaveAttribute('aria-pressed', 'true');
+    // The author counts follow the type filter.
+    await expect(page.getByTestId('shelf-author-thomas')).toHaveText('William Thomas 1');
+    await expect(page.getByTestId('shelf-author-mccrae')).toHaveText('Georgiana McCrae 0');
+
+    await page.getByTestId('shelf-author-mccrae').click();
+    await expect(books).toHaveCount(0);
+    await expect(page.getByTestId('shelf-empty')).toBeVisible();
+    await page.getByTestId('shelf-empty').getByRole('button').click();
+    await expect(books).toHaveCount(5);
+  });
+
+  test('a journal from another library opens with its own page image and credit', async ({
+    page,
+    context,
+  }) => {
+    await context.route('https://rosetta.slv.vic.gov.au/**', (route) =>
+      route.fulfill({ path: 'tests/fixtures/tiles/fallback/imagery-256.png' }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?v=reader&j=mccrae-1841-03-10');
+    const diary = page.getByTestId('diary-page');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText(
+      'Wednesday 10 March – Saturday 20 March 1841',
+    );
+    await expect(diary.getByTestId('diary-text')).toContainText('Called at Jolimont');
+    await expect(diary.getByTestId('page-image')).toHaveAttribute(
+      'src',
+      /rosetta\.slv\.vic\.gov\.au/,
+    );
+    await expect(diary).toContainText('State Library Victoria');
+    await expect(page.getByTestId('diary-contents-toggle')).toContainText('Entry 1 of 3');
+  });
+
+  test('Interactive View: the shelf filter also filters the pins on the map', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?v=interactive');
+    await waitForMapIdle(page);
+    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
+    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(1);
+
+    await page.getByTestId('shelf-kind-journal').click();
+    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(0);
+    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
+
+    await page.getByTestId('shelf-kind-letters').click();
+    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(0);
+    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(1);
+
+    // The same author choice is on the map's Layers panel and stays in step with the shelf.
+    const author = page.getByTestId('layer-journal-author');
+    await expect(author).toHaveValue('all');
+    await author.selectOption('thomas');
+    await expect(page.getByTestId('shelf-author-thomas')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('journal-pin-sydney-cove-1791')).toHaveCount(0);
+
+    // Pins carry their author's colour and portrait.
+    const pin = page.getByTestId('journal-pin-yarra-banks-1839');
+    await expect(pin).toHaveAttribute('data-writer', 'thomas');
+    await expect(pin.locator('img')).toHaveAttribute('src', /images\/authors\/thomas\.webp$/);
+    await expect(pin.getByRole('button')).toHaveAccessibleName(/By William Thomas\.$/);
+    await expect(page.getByTestId('shelf-author-thomas').locator('img')).toBeVisible();
+
+    await page.getByTestId('shelf-author-all').click();
+    await expect(author).toHaveValue('all');
+    await expect(page.getByTestId('journal-pin-sydney-cove-1791')).toHaveCount(1);
+
+    // Opening a journal the filter hides still shows that journal's pins.
+    await page.getByTestId('shelf-kind-all').click();
+    await page.getByTestId('journal-open-thomas-1839').click();
+    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
   });
 
   test('All journals goes back to the shelf, which remembers the place', async ({ page }) => {

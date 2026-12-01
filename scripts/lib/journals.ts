@@ -16,6 +16,8 @@ export interface ParsedPage {
   callNumber: string;
   imageIndex: number;
   iiif: string;
+  /** Set instead of `iiif` when the image line is a plain file, not an IIIF address. */
+  image?: string;
   /** Everything below the `---` rule, markers intact. */
   text: string;
 }
@@ -39,7 +41,9 @@ export function parsePage(md: string): ParsedPage {
   return {
     callNumber: source[1],
     imageIndex: Number(source[2]),
-    iiif: image[1].replace(IIIF_SUFFIX, ''),
+    ...(IIIF_SUFFIX.test(image[1])
+      ? { iiif: image[1].replace(IIIF_SUFFIX, '') }
+      : { iiif: '', image: image[1] }),
     text,
   };
 }
@@ -69,6 +73,12 @@ const ENTRY_HEAD = new RegExp(
  * giving the date, the addressee and the letter's heading as written.
  */
 const LETTER_HEAD = /^\[letter: (\d{4}-\d{2}-\d{2}) \| ([^|\]]+?) \| ([^\]]+)\]$/;
+/**
+ * For journals whose dates the parser cannot find by itself (dates in the margin, or a run of days
+ * under one heading), the transcriber marks each entry: `[entry: 1841-03-10/1841-03-20 | Tuesday
+ * 10th March 1841]`, the date or range and then the heading as written.
+ */
+const ENTRY_MARK = /^\[entry: (\d{4}-\d{2}-\d{2})(?:\/(\d{4}-\d{2}-\d{2}))? \| ([^\]]+)\]$/;
 const RUNNING_HEAD = /Journal \d{4}/;
 const BLOCK_NOTE = /^\[(margin|note)([^:\]]*):\s*(.*)\]$/;
 const CONT_FROM = /^\[cont\. from page \d+\]\s*/;
@@ -115,6 +125,7 @@ export function parseEntries(pages: readonly ParsedPage[], opts: ParseOptions): 
   let pendingCont: string | null = null;
   const prefix = opts.idPrefix ?? opts.writer;
   const sameDay = new Map<string, number>();
+  let marked = false;
 
   const finish = () => {
     if (!current) return;
@@ -187,10 +198,30 @@ export function parseEntries(pages: readonly ParsedPage[], opts: ParseOptions): 
           footnotes: [],
           lines: [],
         };
+        marked = true;
         continue;
       }
 
-      const head = ENTRY_HEAD.exec(line);
+      const mark = ENTRY_MARK.exec(line.trim());
+      if (mark) {
+        finish();
+        current = {
+          id: `${prefix}-${mark[1]}`,
+          date: mark[2] ? `${mark[1]}/${mark[2]}` : mark[1],
+          dateAsWritten: mark[3].trim(),
+          writer: opts.writer,
+          pageIds: [pageId],
+          text: '',
+          marginNotes: [],
+          footnotes: [],
+          lines: [],
+        };
+        // Marked journals never fall back to guessing dates from the text.
+        marked = true;
+        continue;
+      }
+
+      const head = marked ? null : ENTRY_HEAD.exec(line);
       if (head && (head[2] || head[3])) {
         finish();
         const day = Number(head[5]);
@@ -259,6 +290,10 @@ export interface JournalAnnotations {
   summary: string;
   /** Images in the library's digitised item, when known. */
   imageCount?: number;
+  /** Acknowledgement the holding library asks for; the Mitchell Library when absent. */
+  credit?: string;
+  /** Voice for scripts/journal-audio.ts: an ElevenLabs voice id and its name. */
+  voice?: { id: string; name: string };
   /** A letterbook rather than a journal: entries are letters, each with an addressee. */
   kind?: 'journal' | 'letters';
   /** Start of this journal's entry ids, when the writer's name alone would clash with another. */
@@ -292,6 +327,8 @@ export function assembleJournal(
     callNumber: p.callNumber,
     imageIndex: p.imageIndex,
     iiif: p.iiif,
+    ...(p.image ? { image: p.image } : {}),
+    credit: ann.credit ?? 'Mitchell Library, State Library of New South Wales',
     recordUrl: ann.recordUrl,
     text: p.text,
   }));

@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { greatCircleKm } from '../map/controller/choreography';
 import type { MapController } from '../map/controller/MapController';
 import { useAppStore } from '../store/useAppStore';
-import type { JournalPlace, JournalsFile } from '../types/journal';
+import type { JournalPlace, JournalWriter, JournalsFile } from '../types/journal';
 import { placeView } from './markup';
+import { NO_FILTER, WRITERS, matchesFilter, type JournalFilter } from './writers';
 
 const BOOK_SVG =
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
@@ -14,24 +15,38 @@ const BOOK_SVG =
   '<path d="M12 6.5V19.5" stroke="currentColor" stroke-width="1.8"/></svg>';
 
 /** Places that at least one entry mentions, with how many entries do. */
-export function usedPlaces(journal: JournalsFile): { place: JournalPlace; count: number }[] {
+export function usedPlaces(
+  journal: JournalsFile,
+  filter: JournalFilter = NO_FILTER,
+  alwaysJournalId: string | null = null,
+): { place: JournalPlace; count: number; writer: JournalWriter }[] {
+  // Journals the filter lets through, plus the one lying open (a link can open any journal).
+  const ids = new Set(journal.journals.filter((j) => matchesFilter(j, filter)).map((j) => j.id));
+  if (alwaysJournalId) ids.add(alwaysJournalId);
+  const entries = journal.entries.filter((e) => ids.has(e.journalId));
   return journal.places
-    .map((place) => ({
-      place,
-      count: journal.entries.filter((e) => e.placeIds.includes(place.id)).length,
-    }))
+    .map((place) => {
+      const here = entries.filter((e) => e.placeIds.includes(place.id));
+      // A place takes the colour and face of whoever wrote most about it.
+      const tally = new Map<JournalWriter, number>();
+      for (const e of here) tally.set(e.writer, (tally.get(e.writer) ?? 0) + 1);
+      const writer = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'thomas';
+      return { place, count: here.length, writer };
+    })
     .filter((p) => p.count > 0);
 }
 
 /** Below this zoom, places close together would stack into one unusable pile of pins. */
 export const DECLUTTER_ZOOM = 10;
-const DECLUTTER_KM = 50;
+const DECLUTTER_KM = 250;
 
-/** Ids of the places that keep their pin when zoomed out: the first of each group within 50 km. */
+/** Ids of the places that keep their pin when zoomed out: the first of each group within 250 km. */
 export function farZoomPlaces(places: readonly JournalPlace[]): Set<string> {
   const kept: JournalPlace[] = [];
   // Regions (and places named only in passing, like Sydney) never stand for a cluster.
-  for (const p of places.filter((x) => x.precision !== 'regional')) {
+  const located = places.filter((x) => x.precision !== 'regional');
+  // With nothing better located (a filter can leave only regions), the regions stand in.
+  for (const p of located.length ? located : places) {
     if (kept.every((k) => greatCircleKm(k.lngLat, p.lngLat) > DECLUTTER_KM)) kept.push(p);
   }
   return new Set(kept.map((p) => p.id));
@@ -71,6 +86,8 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
     () => journal?.entries.find((e) => e.id === selectedEntryId) ?? null,
     [journal, selectedEntryId],
   );
+  const filter = useAppStore((s) => s.journalFilter);
+  const openJournalId = entry?.journalId ?? null;
   const targetId = entry
     ? focusedPlaceId && entry.placeIds.includes(focusedPlaceId)
       ? focusedPlaceId
@@ -80,19 +97,35 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
   // Markers.
   useEffect(() => {
     if (!map || !journal || !show) return;
-    const used = usedPlaces(journal);
-    const kept = farZoomPlaces(used.map((u) => u.place));
-    const markers = used.map(({ place, count }) => {
+    const used = usedPlaces(journal, filter, openJournalId);
+    // The place with the most entries stands for its region when zoomed out.
+    const kept = farZoomPlaces([...used].sort((a, b) => b.count - a.count).map((u) => u.place));
+    const markers = used.map(({ place, count, writer }) => {
+      const author = WRITERS[writer];
       const el = document.createElement('div');
       el.className = 'journal-pin';
       el.dataset.testid = `journal-pin-${place.id}`;
       el.dataset.placeId = place.id;
+      el.dataset.writer = writer;
+      el.style.setProperty('--pin', author.color);
       if (!kept.has(place.id)) el.classList.add('journal-pin--near-only');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'journal-pin__button';
-      button.setAttribute('aria-label', markerLabel(place, count));
-      button.innerHTML = BOOK_SVG;
+      button.setAttribute('aria-label', `${markerLabel(place, count)} By ${author.name}.`);
+      if (author.portrait) {
+        // The author's face, with a small book to say what the pin is.
+        const face = document.createElement('img');
+        face.className = 'journal-pin__face';
+        face.src = `${import.meta.env.BASE_URL}${author.portrait}`;
+        face.alt = '';
+        const badge = document.createElement('span');
+        badge.className = 'journal-pin__badge';
+        badge.innerHTML = BOOK_SVG;
+        button.append(face, badge);
+      } else {
+        button.innerHTML = BOOK_SVG;
+      }
       button.addEventListener('click', (e) => {
         e.stopPropagation();
         onMarkerClick(place.id);
@@ -122,7 +155,7 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
       container.removeAttribute('data-journal-far');
       for (const m of markers) m.remove();
     };
-  }, [map, journal, show]);
+  }, [map, journal, show, filter, openJournalId]);
 
   // Which pins belong to the open entry, and which one the camera is on.
   useEffect(() => {
@@ -133,7 +166,7 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
       el.setAttribute('data-active', String(Boolean(entry?.placeIds.includes(id))));
       el.setAttribute('data-target', String(id === targetId));
     }
-  }, [entry, targetId, map, journal, show]);
+  }, [entry, targetId, map, journal, show, filter, openJournalId]);
 
   // Fly to the entry's place. The first flight (a `?j=` deep link) waits for the overview to settle.
   const firstFlight = useRef(true);

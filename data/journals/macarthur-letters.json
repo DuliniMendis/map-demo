@@ -1,0 +1,50 @@
+{
+  "_comment": "Hand-kept facts for the first page of Elizabeth Macarthur's letter of 7 March 1791. Every location is a draft until signed off.",
+  "id": "macarthur-letters",
+  "kind": "letters",
+  "idPrefix": "macarthur-letter",
+  "title": "Journal and correspondence, 1789–1840",
+  "summary": "Elizabeth Macarthur’s voyage journal and her letters from New South Wales, beginning with her letter from Sydney to Bridget Kingdon in 1791.",
+  "imageCount": 625,
+  "writer": "macarthur",
+  "year": 1791,
+  "dir": "transcriptions/elizabeth-macarthur-letters",
+  "recordUrl": "https://collection.sl.nsw.gov.au/record/9O4oVWpn",
+  "pagePrefix": "macarthur-v10",
+  "voice": {
+    "id": "Xb7hH8MSUJpSbSDYk0k2",
+    "name": "Alice"
+  },
+  "places": [
+    {
+      "id": "sydney-cove-1791",
+      "nameAsWritten": "Sydney Port Jackson N. S. Wales",
+      "nameToday": "Sydney Cove (Warrane), Sydney",
+      "lngLat": [151.2108, -33.861],
+      "precision": "approximate",
+      "source": "The heading of the letter. In 1791 the settlement stood around Sydney Cove; where in it the Macarthurs were living is not given on this page. The point marks the cove. Not yet signed off.",
+      "country": {
+        "name": "Gadigal Country (Eora)",
+        "source": "The City of Sydney acknowledges the Gadigal of the Eora Nation as the Traditional Custodians of this place. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "norfolk-island-1790",
+      "nameAsWritten": "Norfolk Island",
+      "nameToday": "Norfolk Island",
+      "lngLat": [167.95, -29.03],
+      "precision": "regional",
+      "source": "Where she says the Sirius was wrecked. The point marks the island as a whole."
+    }
+  ],
+  "entries": {
+    "macarthur-letter-1791-03-07": {
+      "placeIds": ["sydney-cove-1791", "norfolk-island-1790"],
+      "people": ["my Mother", "Lieut. Ball"],
+      "image": {
+        "prompt": "A small two-masted brig under sail leaving a quiet wooded harbour cove, a scatter of rough huts and tents on the shore, eucalypt-covered headlands.",
+        "alt": "Pencil sketch of a small brig sailing out of a wooded cove with a few huts on the shore."
+      }
+    }
+  }
+}

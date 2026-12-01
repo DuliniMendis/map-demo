@@ -1,0 +1,27 @@
+{
+  "_comment": "Where each author's portrait (public/images/authors/<writer>.webp) comes from. Most are pencil sketches redrawn by AI from the source picture with scripts/author-portrait.ts; check each against its source. Elizabeth Macarthur's is a toned crop of the painting itself, because the redrawing did not keep her likeness.",
+  "thomas": {
+    "source": "William Thomas, photograph by Davies & Co., c. 1860. State Library Victoria, H2002.87 (http://handle.slv.vic.gov.au/10381/261424).",
+    "copy": "https://commons.wikimedia.org/wiki/File:William_Thomas_1794_1867.jpg",
+    "licence": "Public domain (Wikimedia Commons, checked 1 December 2026)",
+    "sketch": "Pencil sketch redrawn from the photograph with bfl/flux-kontext-pro, 2026-12-01"
+  },
+  "macarthur": {
+    "source": "Elizabeth Macarthur, oil portrait by an unidentified painter, 19th century. State Library of New South Wales, DG 221.",
+    "copy": "https://commons.wikimedia.org/wiki/File:ElizabethMacarthur.jpg",
+    "licence": "Public domain (Wikimedia Commons, checked 1 December 2026)",
+    "sketch": "Not a sketch: a greyscale, toned crop of the painting"
+  },
+  "mccrae": {
+    "source": "Georgiana Huntly McCrae, self-portrait, 1824.",
+    "copy": "https://commons.wikimedia.org/wiki/File:Georgiana_Huntly_McCrae.jpg",
+    "licence": "Public domain (Wikimedia Commons, checked 1 December 2026)",
+    "sketch": "Pencil sketch redrawn from the portrait with bfl/flux-kontext-pro, 2026-12-01"
+  },
+  "gellibrand": {
+    "source": "Joseph Tice Gellibrand, portrait by an unknown artist, before 1837. Wikimedia Commons gives a local-history blog as its source, so the attribution to Gellibrand is not independently confirmed.",
+    "copy": "https://commons.wikimedia.org/wiki/File:Joseph_Gellibrand.jpg",
+    "licence": "Public domain (Wikimedia Commons, checked 1 December 2026)",
+    "sketch": "Pencil sketch redrawn from the portrait with bfl/flux-kontext-pro, 2026-12-01"
+  }
+}

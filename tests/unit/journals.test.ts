@@ -173,6 +173,41 @@ describe('letterbooks', () => {
   });
 });
 
+describe('marked entries and plain image files', () => {
+  it('splits on [entry: …] lines and never guesses dates inside a marked journal', () => {
+    const entries = parseEntries(
+      [
+        page(
+          72,
+          '[entry: 1841-03-10/1841-03-20 | Tuesday 10th March 1841]\nTuesday 10th March 1841 —\n' +
+            'Agnes came\n11th Removed all our things\n\n[entry: 1841-04-06 | April 6th 1841]\nApril 6th 1841\nRain',
+        ),
+      ],
+      { ...opts, writer: 'mccrae' },
+    );
+    expect(entries.map((e) => [e.id, e.date, e.dateAsWritten])).toEqual([
+      ['mccrae-1841-03-10', '1841-03-10/1841-03-20', 'Tuesday 10th March 1841'],
+      ['mccrae-1841-04-06', '1841-04-06', 'April 6th 1841'],
+    ]);
+    expect(entries[0]?.text).toBe(
+      'Tuesday 10th March 1841 —\nAgnes came\n11th Removed all our things',
+    );
+  });
+
+  it('keeps a plain image address as it is, and still reads IIIF ones', () => {
+    const plain = parsePage(
+      '# Page\n\nSource: State Library Victoria, MS 1, image 3.\n' +
+        'Image: https://example.org/delivery?dps_func=stream&dps_pid=FL1\n\n---\n\ntext',
+    );
+    expect(plain).toMatchObject({
+      iiif: '',
+      image: 'https://example.org/delivery?dps_func=stream&dps_pid=FL1',
+      callNumber: 'State Library Victoria, MS 1',
+    });
+    expect(page(9, 'x').image).toBeUndefined();
+  });
+});
+
 describe('the 1839 pilot pages', () => {
   const ann = JSON.parse(
     readFileSync(join(ROOT, 'data/journals/thomas-1839.json'), 'utf8'),
@@ -227,9 +262,10 @@ describe('the 1839 pilot pages', () => {
     ) as JournalsFile;
     const mine = <T extends { journalId: string }>(xs: T[]) =>
       xs.filter((x) => x.journalId === journal.journal.id);
-    expect(built.journals[0]).toEqual(journal.journal);
+    expect(built.journals.find((j) => j.id === journal.journal.id)).toEqual(journal.journal);
     expect(mine(built.pages)).toEqual(journal.pages);
-    expect(built.places.slice(0, journal.places.length)).toEqual(journal.places);
+    const placeIds = new Set(journal.places.map((p) => p.id));
+    expect(built.places.filter((p) => placeIds.has(p.id))).toEqual(journal.places);
     expect(mine(built.entries).map((e) => ({ ...e, image: undefined, audio: undefined }))).toEqual(
       journal.entries.map((e) => ({ ...e, image: undefined, audio: undefined })),
     );

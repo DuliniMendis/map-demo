@@ -4,7 +4,7 @@
 // marker) flies the map to where it took place (JournalLayer.tsx).
 // Brief: docs/workstreams/WS10-journal-diary.md.
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { ViewSwitch } from '../home/ViewSwitch';
 import { useAppStore } from '../store/useAppStore';
 import { COLLAPSING_TAGS } from '../types/journal';
@@ -20,6 +20,7 @@ import {
   tokenise,
 } from './markup';
 import { canReadAloud, playPageTurn, readAloud, type Reader } from './sound';
+import { KIND_LABELS, WRITERS, kindOf, matchesFilter, type JournalFilter } from './writers';
 import './journal.css';
 
 export const NOTICE_STORAGE_KEY = 'country-map:journal-notice-accepted';
@@ -29,12 +30,6 @@ export const SPREAD_QUERY = '(min-width: 1200px)';
 export const READER_SPREAD_QUERY = '(min-width: 900px)';
 /** How long a page takes to turn; journal.css uses the same value through `--turn`. */
 export const TURN_MS = 900;
-export const CREDIT = 'Mitchell Library, State Library of New South Wales';
-
-const WRITERS: Record<JournalEntry['writer'], { name: string; role: string }> = {
-  thomas: { name: 'William Thomas', role: 'Assistant Protector of Aborigines, Port Phillip' },
-  robinson: { name: 'George Augustus Robinson', role: 'Chief Protector of Aborigines' },
-};
 
 const TAG_LABELS: Record<string, string> = {
   'body-modification': 'describes marks on people’s bodies',
@@ -95,7 +90,7 @@ function Transcription({ text }: { text: string }): ReactNode {
         );
       case 'mark':
         return (
-          <sup key={i} className="diary-mark" title="Thomas’s mark for a note (below)">
+          <sup key={i} className="diary-mark" title="The writer’s mark for a note (below)">
             ✓
           </sup>
         );
@@ -148,8 +143,8 @@ function Facsimile({ page }: { page: JournalPage }) {
           ) : (
             <div className="diary-facsimile__scroll" data-zoomed={zoomed} tabIndex={0}>
               <img
-                src={`${page.iiif}/full/${zoomed ? 1800 : 900},/0/default.jpg`}
-                alt={`Manuscript page ${page.imageIndex} of the journal, in ${WRITERS[page.writer].name}’s handwriting`}
+                src={page.image ?? `${page.iiif}/full/${zoomed ? 1800 : 900},/0/default.jpg`}
+                alt={`Manuscript page ${page.imageIndex}, ${WRITERS[page.writer].name}`}
                 referrerPolicy="no-referrer"
                 onError={() => setFailed(true)}
                 data-testid={tid('page-image')}
@@ -157,7 +152,7 @@ function Facsimile({ page }: { page: JournalPage }) {
             </div>
           )}
           <figcaption>
-            {page.callNumber}, image {page.imageIndex}. {CREDIT}.{' '}
+            {page.callNumber}, image {page.imageIndex}. {page.credit}.{' '}
             {!failed && (
               <button type="button" className="diary-link" onClick={() => setZoomed((z) => !z)}>
                 {zoomed ? 'Fit to width' : 'Zoom in'}
@@ -394,7 +389,7 @@ function LeftPage({ entry, revealed, onReveal }: LeftProps) {
               </aside>
             )}
             {entry.footnotes.length > 0 && (
-              <ol className="diary-footnotes" aria-label="Thomas’s notes">
+              <ol className="diary-footnotes" aria-label="The writer’s notes">
                 {entry.footnotes.map((n, i) => (
                   <li key={i} data-testid={tid('diary-footnote')}>
                     <span aria-hidden="true">✓ </span>
@@ -450,7 +445,7 @@ function RightPage({ entry, revealed }: { entry: JournalEntry; revealed: boolean
       )}
       {!reader && facsimiles}
       <p className="diary-credit">
-        Manuscript: {pages[0]?.callNumber}. {CREDIT}.
+        Manuscript: {pages[0]?.callNumber}. {pages[0]?.credit}.
       </p>
     </>
   );
@@ -549,14 +544,104 @@ interface ShelfProps {
 /** The shelf: every transcribed journal as a closed book. Opening one goes to its pages. */
 function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
   const entries = useAppStore((s) => s.journal?.entries) ?? [];
+  const filter = useAppStore((s) => s.journalFilter);
+  const { author, kind } = filter;
+  const { setJournalFilter } = useAppStore.getState();
+  const setAuthor = (a: JournalFilter['author']) => setJournalFilter({ author: a });
+  const setKind = (k: JournalFilter['kind']) => setJournalFilter({ kind: k });
+  // Only authors and kinds that are on the shelf are offered, each with how many it would show.
+  const authors = [...new Set(journals.map((j) => j.writer))];
+  const kinds = (['journal', 'letters'] as const).filter((k) =>
+    journals.some((j) => kindOf(j) === k),
+  );
+  const count = (a: JournalFilter['author'], k: JournalFilter['kind']) =>
+    journals.filter((j) => matchesFilter(j, { author: a, kind: k })).length;
+  const shown = journals.filter((j) => matchesFilter(j, filter));
+
   return (
     <div className="shelf" data-testid="journal-shelf">
       <p className="shelf__intro">
-        {journals.length === 1 ? 'One journal has' : `${journals.length} journals have`} been
-        transcribed so far. Choose one to open it.
+        {journals.length === 1
+          ? 'One journal has'
+          : `${journals.length} journals and letterbooks have`}{' '}
+        been transcribed so far. Choose one to open it.
       </p>
+      <div className="shelf__filters" role="search" aria-label="Filter the journals">
+        <div className="shelf-filter" role="group" aria-label="Author">
+          <span className="shelf-filter__label">Author</span>
+          <button
+            type="button"
+            aria-pressed={author === 'all'}
+            onClick={() => setAuthor('all')}
+            data-testid="shelf-author-all"
+          >
+            All authors <span className="shelf-filter__count">{count('all', kind)}</span>
+          </button>
+          {authors.map((a) => (
+            <button
+              key={a}
+              type="button"
+              aria-pressed={author === a}
+              onClick={() => setAuthor(a)}
+              data-testid={`shelf-author-${a}`}
+            >
+              {WRITERS[a].portrait ? (
+                <img
+                  className="shelf-filter__face"
+                  src={`${import.meta.env.BASE_URL}${WRITERS[a].portrait}`}
+                  alt=""
+                  style={{ borderColor: WRITERS[a].color }}
+                />
+              ) : (
+                <span className="shelf-filter__dot" style={{ background: WRITERS[a].color }} />
+              )}
+              {WRITERS[a].name} <span className="shelf-filter__count">{count(a, kind)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="shelf-filter" role="group" aria-label="Type">
+          <span className="shelf-filter__label">Type</span>
+          <button
+            type="button"
+            aria-pressed={kind === 'all'}
+            onClick={() => setKind('all')}
+            data-testid="shelf-kind-all"
+          >
+            All <span className="shelf-filter__count">{count(author, 'all')}</span>
+          </button>
+          {kinds.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+              data-testid={`shelf-kind-${k}`}
+            >
+              {KIND_LABELS[k]} <span className="shelf-filter__count">{count(author, k)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="visually-hidden" role="status">
+        Showing {shown.length} of {journals.length}
+      </p>
+      {shown.length === 0 && (
+        <p className="shelf__more" data-testid="shelf-empty">
+          Nothing matches both filters.{' '}
+          <button
+            type="button"
+            className="shelf__reset"
+            onClick={() => {
+              setAuthor('all');
+              setKind('all');
+            }}
+          >
+            Show everything
+          </button>
+        </p>
+      )}
       <ul className="shelf__list">
-        {journals.map((j) => {
+        {shown.map((j) => {
           const writer = WRITERS[j.writer];
           const resume = entries.find((e) => e.id === lastRead[j.id]);
           const years = [j.firstDate.slice(0, 4), j.lastDate.slice(0, 4)];
@@ -565,6 +650,7 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
               <button
                 type="button"
                 className="shelf-book"
+                style={{ '--author': writer.color } as CSSProperties}
                 onClick={() => onOpen(j)}
                 data-testid={`journal-open-${j.id}`}
               >
@@ -596,7 +682,8 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
                       : j.entryCount === 1
                         ? 'entry'
                         : 'entries'}
-                    , {formatShortDate(j.firstDate)} to {formatShortDate(j.lastDate)} ·{' '}
+                    , {formatShortDate(j.firstDate)}
+                    {j.lastDate !== j.firstDate && ` to ${formatShortDate(j.lastDate)}`} ·{' '}
                     {j.pageCount}
                     {j.imageCount ? ` of ${j.imageCount}` : ''} pages transcribed · {j.callNumber}
                   </span>
@@ -615,6 +702,12 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
         })}
       </ul>
       <p className="shelf__more">More journals will appear here as they are transcribed.</p>
+      <p className="shelf__more">
+        The author portraits are redrawn by AI as pencil sketches from period portraits (William
+        Thomas: photograph by Davies &amp; Co., c. 1860, State Library Victoria H2002.87; Georgiana
+        McCrae: her self-portrait of 1824; J. T. Gellibrand: an unattributed portrait). Elizabeth
+        Macarthur’s is a detail of her portrait in the State Library of New South Wales, DG 221.
+      </p>
     </div>
   );
 }
@@ -732,12 +825,12 @@ export function Diary() {
         )}
         <div className="diary__heading">
           <h2 id={`${id}-title`} className="diary__title">
-            {book && accepted ? book.title : 'Protector journals'}
+            {book && accepted ? book.title : 'Journals and letters'}
           </h2>
           <p className="diary__subtitle">
             {book && accepted
               ? `${WRITERS[book.writer].name} · ${book.callNumber}`
-              : 'Port Phillip Aboriginal Protectorate'}
+              : 'Colonial Australia in its writers’ own hands'}
           </p>
         </div>
         <ViewSwitch />
@@ -747,9 +840,9 @@ export function Diary() {
         <div className="diary-notice" role="note" data-testid="diary-notice">
           <h3>Before you read</h3>
           <p>
-            These journals were written by colonial officials. They use the language and attitudes
-            of their time, which are offensive today, and they describe Aboriginal people and
-            cultural practices from an outsider’s point of view.
+            These journals and letters were written by colonial officials and settlers. They use the
+            language and attitudes of their time, which are offensive today, and they describe
+            Aboriginal people and cultural practices from an outsider’s point of view.
           </p>
           <p>
             Aboriginal and Torres Strait Islander readers are advised that the records name and

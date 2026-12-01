@@ -11,6 +11,7 @@ import {
   type AppState,
 } from '../store/useAppStore';
 import { isFlat, tiltTarget } from './controls/TiltControl';
+import { WRITERS } from '../journal/writers';
 import { LAYER_KEYS } from './UrlSync';
 
 type LayerKey = keyof AppState['layers'];
@@ -101,6 +102,9 @@ export function LayerControls({
   const flying = useAppStore((s) => s.cameraState === 'flying');
   const hasJournal = useAppStore((s) => s.journal !== null);
   const showJournalLayer = useAppStore((s) => s.showJournalLayer);
+  const journalAuthor = useAppStore((s) => s.journalFilter.author);
+  const journals = useAppStore((s) => s.journal?.journals);
+  const journalAuthors = [...new Set((journals ?? []).map((j) => j.writer))];
   const { toggleLayer, setExaggeration, setSunHour } = useAppStore.getState();
   const [open, setOpen] = useState(startOpen);
   const { zoom, flat } = useCamera(map);
@@ -171,6 +175,27 @@ export function LayerControls({
                 />
                 Journal places
               </label>
+              {showJournalLayer && journalAuthors.length > 0 && (
+                <label className="layer-controls__sub">
+                  <span>Author</span>
+                  <select
+                    value={journalAuthor}
+                    onChange={(e) =>
+                      useAppStore
+                        .getState()
+                        .setJournalFilter({ author: e.target.value as typeof journalAuthor })
+                    }
+                    data-testid="layer-journal-author"
+                  >
+                    <option value="all">All authors</option>
+                    {journalAuthors.map((a) => (
+                      <option key={a} value={a}>
+                        {WRITERS[a].name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           )}
         </fieldset>
