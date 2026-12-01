@@ -63,6 +63,12 @@ const DAY = '(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day';
 const ENTRY_HEAD = new RegExp(
   `^((?:(${MONTHS.join('|')}) )?(?:(${DAY})(?: & (${DAY}))? )?(\\d{1,2})(?:st|nd|rd|th)?) — (.*)$`,
 );
+/**
+ * A letter in a letterbook starts with a line the transcriber adds (it is not in the manuscript):
+ * `[letter: 1839-09-08 | G. A. Robinson, Chief Protector | Banks of the Yarra 8th Septr 1839]`,
+ * giving the date, the addressee and the letter's heading as written.
+ */
+const LETTER_HEAD = /^\[letter: (\d{4}-\d{2}-\d{2}) \| ([^|\]]+?) \| ([^\]]+)\]$/;
 const RUNNING_HEAD = /Journal \d{4}/;
 const BLOCK_NOTE = /^\[(margin|note)([^:\]]*):\s*(.*)\]$/;
 const CONT_FROM = /^\[cont\. from page \d+\]\s*/;
@@ -81,12 +87,22 @@ export interface ParseOptions {
   year: number;
   /** Page id for an image index, e.g. 9 → "thomas-v1-i03-p009". */
   pageId: (imageIndex: number) => string;
+  /** Start of every entry id; the writer's name unless given (letters use e.g. "thomas-letter"). */
+  idPrefix?: string;
 }
 
 /** What the transcription alone gives for an entry; the build adds places, people, tags and status. */
 export type ParsedEntry = Pick<
   JournalEntry,
-  'id' | 'date' | 'dateAsWritten' | 'writer' | 'pageIds' | 'text' | 'marginNotes' | 'footnotes'
+  | 'id'
+  | 'date'
+  | 'dateAsWritten'
+  | 'addressee'
+  | 'writer'
+  | 'pageIds'
+  | 'text'
+  | 'marginNotes'
+  | 'footnotes'
 >;
 
 /** Splits consecutive pages into dated entries, joining entries that run across a page break. */
@@ -97,6 +113,8 @@ export function parseEntries(pages: readonly ParsedPage[], opts: ParseOptions): 
   let month = 0;
   let lastDay = 0;
   let pendingCont: string | null = null;
+  const prefix = opts.idPrefix ?? opts.writer;
+  const sameDay = new Map<string, number>();
 
   const finish = () => {
     if (!current) return;
@@ -150,6 +168,28 @@ export function parseEntries(pages: readonly ParsedPage[], opts: ParseOptions): 
         pendingCont = cont[1];
       }
 
+      const letter = LETTER_HEAD.exec(line.trim());
+      if (letter) {
+        finish();
+        const base = `${prefix}-${letter[1]}`;
+        // Several letters can share a day: the second is "-2", the third "-3".
+        const nth = (sameDay.get(base) ?? 0) + 1;
+        sameDay.set(base, nth);
+        current = {
+          id: nth === 1 ? base : `${base}-${nth}`,
+          date: letter[1],
+          dateAsWritten: letter[3].trim(),
+          addressee: letter[2].trim(),
+          writer: opts.writer,
+          pageIds: [pageId],
+          text: '',
+          marginNotes: [],
+          footnotes: [],
+          lines: [],
+        };
+        continue;
+      }
+
       const head = ENTRY_HEAD.exec(line);
       if (head && (head[2] || head[3])) {
         finish();
@@ -172,7 +212,7 @@ export function parseEntries(pages: readonly ParsedPage[], opts: ParseOptions): 
         // "Thursday & Friday 18": the number is the second day.
         const start = head[4] && day > 1 ? iso(year, month, day - 1) : end;
         current = {
-          id: `${opts.writer}-${start}`,
+          id: `${prefix}-${start}`,
           date: start === end ? end : `${start}/${end}`,
           dateAsWritten: head[1],
           writer: opts.writer,
@@ -219,6 +259,10 @@ export interface JournalAnnotations {
   summary: string;
   /** Images in the library's digitised item, when known. */
   imageCount?: number;
+  /** A letterbook rather than a journal: entries are letters, each with an addressee. */
+  kind?: 'journal' | 'letters';
+  /** Start of this journal's entry ids, when the writer's name alone would clash with another. */
+  idPrefix?: string;
   writer: JournalWriter;
   year: number;
   /** Folder with page-NN.md files, relative to the repo root. */
@@ -258,6 +302,7 @@ export function assembleJournal(
     writer: ann.writer,
     year: ann.year,
     pageId,
+    idPrefix: ann.idPrefix,
   }).map((e) => {
     const a = ann.entries[e.id];
     if (!a) throw new Error(`entry ${e.id} has no annotations (places, people, tags)`);
@@ -303,6 +348,7 @@ export function assembleJournal(
     callNumber: pages[0].callNumber,
     recordUrl: ann.recordUrl,
     ...(ann.imageCount ? { imageCount: ann.imageCount } : {}),
+    ...(ann.kind === 'letters' ? { kind: 'letters' as const } : {}),
     pageCount: pages.length,
     entryCount: entries.length,
     firstDate: first.date.split('/')[0] ?? first.date,

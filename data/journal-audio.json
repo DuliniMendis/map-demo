@@ -22,5 +22,20 @@
   },
   "thomas-1839-02-05": {
     "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-11-14"
+  },
+  "thomas-letter-1839-09-08": {
+    "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+  },
+  "thomas-letter-1839-09-08-2": {
+    "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+  },
+  "thomas-letter-1839-09-10": {
+    "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+  },
+  "thomas-letter-1839-09-10-2": {
+    "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+  },
+  "thomas-letter-1839-09-10-3": {
+    "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
   }
 }

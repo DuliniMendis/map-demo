@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-15",
+  "generatedAt": "2026-12-01",
   "journals": [
     {
       "id": "thomas-1839",
@@ -13,6 +13,20 @@
       "entryCount": 8,
       "firstDate": "1839-01-04",
       "lastDate": "1839-02-05"
+    },
+    {
+      "id": "thomas-letters-1839",
+      "title": "Letterbook, 8 September – 4 December 1839",
+      "writer": "thomas",
+      "summary": "William Thomas’s own copies of the letters he sent as Assistant Protector, mainly to the Chief Protector, George Augustus Robinson, and to Captain Lonsdale.",
+      "callNumber": "MLMSS 214/vol. 8/Item 1",
+      "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+      "imageCount": 29,
+      "kind": "letters",
+      "pageCount": 4,
+      "entryCount": 5,
+      "firstDate": "1839-09-08",
+      "lastDate": "1839-09-10"
     }
   ],
   "pages": [
@@ -65,6 +79,46 @@
       "iiif": "https://files-collection.sl.nsw.gov.au/iiif/2/4690%2F469022313.jpg",
       "recordUrl": "https://collection.sl.nsw.gov.au/record/9arpwKEn",
       "text": "February                    Journal 1839\n\n[cont. from page 12] able more so as it was a very dark night\n— we gave them some tea & they threw some\npotatoes in the fire with some chops ✓\n&c — the Ladies sit up late and very\nreluctantly went to bed not without\nhaving a light all night — Their\nsable friends we found all right in\nthe Morning, we gave them break-\nfast they remained with us four\ndays, we found them perfectly\nharmless and a cheerful set of\nfellows every morning after they\nhad breakfasted they would go to\nMelbourn; — As they descend'd the\nHill with their Spears &c I have\ngazed upon them and thought of\nwhat materials our forefathers\nwere, Oh that God who called our\nancestors from their Rude State\nwould look down on these and make\nus who are sent for the purpose of\ncivilizing them the honor'd Instru-\nments, Unless thou Lord conduct the Plan\n    our Labouring Schemes are vain\nThree of these had (the eldest) one of\ntheir front teeth knocked out ✓, I felt\nsome anxiety to know how and for\nwhy, these could not talk much English\nbut taking My little Boy Jemmy who\nwas about 8 yrs old and catching hold\nof my Son Wm who was 18 raised their\nhand from Jemmy's head higher & high-\ner till they got as high as My Willm\n& then opened Mouth & pretended to\nknock out the teeth — plainly tell- [cont. page 14]\n\n[note ✓: They always roast all their food]\n[note ✓: This is done by more Tribes than one as a sign of their Tribe, some have the centre upper some centre under — It is done with 2 Stones & as clean as tho' it was done by a Dentist]"
+    },
+    {
+      "id": "thomas-v8-i01-p001",
+      "journalId": "thomas-letters-1839",
+      "writer": "thomas",
+      "callNumber": "MLMSS 214/vol. 8/Item 1",
+      "imageIndex": 1,
+      "iiif": "https://files-collection.sl.nsw.gov.au/iiif/2/8001%2F8001030.jpg",
+      "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+      "text": "[letter: 1839-09-08 | G. A. Robinson, Chief Protector | Banks of the Yarra 8th Septr 1839]\nBanks of the Yarra 8th Septr 1839\nSir, I have the honor to acknowledge the Rect of ten\nofficials, sent to Mrs Thomas in my absence which\ncame to hand yester even'g, by day break this Morng\nI prepar'd for My return, arrived this Afternoon, & visited\nthe Native Encampment by the Yarra [del: by the Yarra] —\nMy Men are order'd to follow me, & on their arrival\nagreeable to your Orders shall attend to the erection of a\nplace [?] for the accommodation of the Natives\nI have the Honor &c &c &c W T\n\n[margin: (top left of the page) Letter Book]\n[margin: To G A Robinson Esqr J.P. Chief Protector]\n\n[letter: 1839-09-08 | G. A. Robinson, Chief Protector | Private]\nPrivate. Sir, I beg to inform you that I have recd a case wth\nsundry presents from the Rt Hon Countess of S— among the\nlot are 39 Bks of great importance, & 10 Pamphlets, 13 out of the\nnumber of Bks are upon Aborigl & Australian Subjects, wth\na Map of Australia — As these are sent me as a presents from\nMy Lady S— I cannot let you have the report, the\n2nd one order'd which may arrive by next Vessel shall be\nat your service —\nThe reason of my sending you the last letter upon the\nleaf of a Book was that I had not a single sheet of paper left you\nhave had the whole of the paper given me by the Colonial Government\nexcept what I have used in the service independt of what you took\nfrom Messrs Dredge Parker & myself, you have had of me 3½ or 4 quires, [cont. page 2]\n\n[margin: To G. A. Robinson J.P. Chief Protr]"
+    },
+    {
+      "id": "thomas-v8-i01-p002",
+      "journalId": "thomas-letters-1839",
+      "writer": "thomas",
+      "callNumber": "MLMSS 214/vol. 8/Item 1",
+      "imageIndex": 2,
+      "iiif": "https://files-collection.sl.nsw.gov.au/iiif/2/8001%2F8001031.jpg",
+      "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+      "text": "[cont. from page 1] the letter objected to I will recopy if you grant me\npermission —\nI have the honor to be &c &c\nW T\n\n[letter: 1839-09-10 | G. A. Robinson, Chief Protector | Banks of the Yarra Port Phillip 10th Septr 1839]\nBanks of the Yarra Port Phillip\n10th Septr 1839\nSir\nI have the honor to acknowledge the rect\nof your communication of the 21st [del: Augt] Ultimo and feel much\nindebted for your kind interference for the Aboriginal\nNatives in my District, more so as on my leaving for\nArthurs Seat you informed me that you fear'd you\nwould not be able to procure the Aborigines any supply\nand beg'd me to give them some flour ere I left from\nmy own stock and you would see it repaid me, —\nI humbly solicit your advice if I am to give\nthe whole to the Aboriginals now on the Banks of the\nYarra, or to reserve a portion for those families I\nleft at Arthurs Seat\nI have the honor to be &c &c\nW Thomas\nA P A [?]\n\n[margin: No 110]\n[margin: To G A Robinson Esqr J.P. Chief Protector &c &c &c]"
+    },
+    {
+      "id": "thomas-v8-i01-p003",
+      "journalId": "thomas-letters-1839",
+      "writer": "thomas",
+      "callNumber": "MLMSS 214/vol. 8/Item 1",
+      "imageIndex": 3,
+      "iiif": "https://files-collection.sl.nsw.gov.au/iiif/2/8001%2F8001032.jpg",
+      "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+      "text": "[letter: 1839-09-10 | G. A. Robinson, Chief Protector | Banks of the Yarra Port Phillip 10th Septr 1839]\nBanks of the Yarra Port Phillip\n10th Septr 1839\nSir,\nIn Acknowledging the Rect of Your Communi-\ncations of the 27th Ultimo (No 124 [?]), 2nd Inst (No 127), & 3rd Inst (No 131), I\nhumbly solicit that those Communications, with\nthe latter Clause of 27th Ultimo (No 123) — \"And I regret you\nhave not &c\" — Be presented to the Consideration\nof His Excellency the Governor with My Instructions\nof the 4th [?] July & my private Journal from that peri-\nod —\nI beg humbly to state that I have ever\nto the Utmost of My power zealously endeavored\nto obey your Instructions, nor do I ever recol-\nlect in the least deviating therefrom\nI have the honor to be &c &c\nWm Thomas A. P. A.\n\n[margin: To G A Robinson Esqr J.P. Chief Protector &c &c &c]"
+    },
+    {
+      "id": "thomas-v8-i01-p004",
+      "journalId": "thomas-letters-1839",
+      "writer": "thomas",
+      "callNumber": "MLMSS 214/vol. 8/Item 1",
+      "imageIndex": 4,
+      "iiif": "https://files-collection.sl.nsw.gov.au/iiif/2/8001%2F8001033.jpg",
+      "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+      "text": "[letter: 1839-09-10 | G. A. Robinson, Chief Protector | Banks of the Yarra Port Phillip 10th Septr 1839]\nBanks of the Yarra Port Phillip\n10th Septr 1839\nSir\nI have the honor to acknowledge your In-\nstruction of the 26th Ultimo, & shall promptly attend\nto the same, I am not aware that I can give\nthe Name Age & Sex of those visited the preceed-\ning Month, not being apprized that, that was\nrequired & not having recd the Communication\ntill the expiration of the period\nI have the honor to be, Sir &c &c\nWm Thomas A. P. A.\n\n[margin: No 121]\n[margin: To G. A. Robinson Esqr J.P. Chief Protector &c &c &c]"
     }
   ],
   "entries": [
@@ -260,6 +314,114 @@
         "src": "audio/journal/thomas-1839-02-05.mp3",
         "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-11-14"
       }
+    },
+    {
+      "id": "thomas-letter-1839-09-08",
+      "date": "1839-09-08",
+      "dateAsWritten": "Banks of the Yarra 8th Septr 1839",
+      "addressee": "G. A. Robinson, Chief Protector",
+      "writer": "thomas",
+      "pageIds": ["thomas-v8-i01-p001"],
+      "text": "Banks of the Yarra 8th Septr 1839\nSir, I have the honor to acknowledge the Rect of ten\nofficials, sent to Mrs Thomas in my absence which\ncame to hand yester even'g, by day break this Morng\nI prepar'd for My return, arrived this Afternoon, & visited\nthe Native Encampment by the Yarra [del: by the Yarra] —\nMy Men are order'd to follow me, & on their arrival\nagreeable to your Orders shall attend to the erection of a\nplace [?] for the accommodation of the Natives\nI have the Honor &c &c &c W T",
+      "marginNotes": [
+        "(top left of the page) Letter Book",
+        "To G A Robinson Esqr J.P. Chief Protector"
+      ],
+      "footnotes": [],
+      "journalId": "thomas-letters-1839",
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G A Robinson", "Mrs Thomas"],
+      "status": "draft",
+      "audio": {
+        "src": "audio/journal/thomas-letter-1839-09-08.mp3",
+        "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+      }
+    },
+    {
+      "id": "thomas-letter-1839-09-08-2",
+      "date": "1839-09-08",
+      "dateAsWritten": "Private",
+      "addressee": "G. A. Robinson, Chief Protector",
+      "writer": "thomas",
+      "pageIds": ["thomas-v8-i01-p001", "thomas-v8-i01-p002"],
+      "text": "Private. Sir, I beg to inform you that I have recd a case wth\nsundry presents from the Rt Hon Countess of S— among the\nlot are 39 Bks of great importance, & 10 Pamphlets, 13 out of the\nnumber of Bks are upon Aborigl & Australian Subjects, wth\na Map of Australia — As these are sent me as a presents from\nMy Lady S— I cannot let you have the report, the\n2nd one order'd which may arrive by next Vessel shall be\nat your service —\nThe reason of my sending you the last letter upon the\nleaf of a Book was that I had not a single sheet of paper left you\nhave had the whole of the paper given me by the Colonial Government\nexcept what I have used in the service independt of what you took\nfrom Messrs Dredge Parker & myself, you have had of me 3½ or 4 quires,\n[pb: 2]\nthe letter objected to I will recopy if you grant me\npermission —\nI have the honor to be &c &c\nW T",
+      "marginNotes": ["To G. A. Robinson J.P. Chief Protr"],
+      "footnotes": [],
+      "journalId": "thomas-letters-1839",
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G. A. Robinson", "Countess of S—", "Messrs Dredge Parker"],
+      "status": "draft",
+      "image": {
+        "src": "images/journal/thomas-letter-1839-09-08-2.webp",
+        "alt": "Pencil sketch of an opened packing case of books and a folded map outside a tent by a river.",
+        "credit": "Pencil illustration, AI-generated with bfl/flux-3-image-klein, 2026-12-01. An imagined scene, not a record."
+      },
+      "audio": {
+        "src": "audio/journal/thomas-letter-1839-09-08-2.mp3",
+        "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+      }
+    },
+    {
+      "id": "thomas-letter-1839-09-10",
+      "date": "1839-09-10",
+      "dateAsWritten": "Banks of the Yarra Port Phillip 10th Septr 1839",
+      "addressee": "G. A. Robinson, Chief Protector",
+      "writer": "thomas",
+      "pageIds": ["thomas-v8-i01-p002"],
+      "text": "Banks of the Yarra Port Phillip\n10th Septr 1839\nSir\nI have the honor to acknowledge the rect\nof your communication of the 21st [del: Augt] Ultimo and feel much\nindebted for your kind interference for the Aboriginal\nNatives in my District, more so as on my leaving for\nArthurs Seat you informed me that you fear'd you\nwould not be able to procure the Aborigines any supply\nand beg'd me to give them some flour ere I left from\nmy own stock and you would see it repaid me, —\nI humbly solicit your advice if I am to give\nthe whole to the Aboriginals now on the Banks of the\nYarra, or to reserve a portion for those families I\nleft at Arthurs Seat\nI have the honor to be &c &c\nW Thomas\nA P A [?]",
+      "marginNotes": ["No 110", "To G A Robinson Esqr J.P. Chief Protector &c &c &c"],
+      "footnotes": [],
+      "journalId": "thomas-letters-1839",
+      "placeIds": ["yarra-banks-1839", "arthurs-seat-1839"],
+      "people": ["G A Robinson"],
+      "status": "draft",
+      "image": {
+        "src": "images/journal/thomas-letter-1839-09-10.webp",
+        "alt": "Pencil sketch of sacks of flour stacked beside a tent on a river bank, with an empty dray.",
+        "credit": "Pencil illustration, AI-generated with bfl/flux-3-image-klein, 2026-12-01. An imagined scene, not a record."
+      },
+      "audio": {
+        "src": "audio/journal/thomas-letter-1839-09-10.mp3",
+        "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+      }
+    },
+    {
+      "id": "thomas-letter-1839-09-10-2",
+      "date": "1839-09-10",
+      "dateAsWritten": "Banks of the Yarra Port Phillip 10th Septr 1839",
+      "addressee": "G. A. Robinson, Chief Protector",
+      "writer": "thomas",
+      "pageIds": ["thomas-v8-i01-p003"],
+      "text": "Banks of the Yarra Port Phillip\n10th Septr 1839\nSir,\nIn Acknowledging the Rect of Your Communi-\ncations of the 27th Ultimo (No 124 [?]), 2nd Inst (No 127), & 3rd Inst (No 131), I\nhumbly solicit that those Communications, with\nthe latter Clause of 27th Ultimo (No 123) — \"And I regret you\nhave not &c\" — Be presented to the Consideration\nof His Excellency the Governor with My Instructions\nof the 4th [?] July & my private Journal from that peri-\nod —\nI beg humbly to state that I have ever\nto the Utmost of My power zealously endeavored\nto obey your Instructions, nor do I ever recol-\nlect in the least deviating therefrom\nI have the honor to be &c &c\nWm Thomas A. P. A.",
+      "marginNotes": ["To G A Robinson Esqr J.P. Chief Protector &c &c &c"],
+      "footnotes": [],
+      "journalId": "thomas-letters-1839",
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G A Robinson"],
+      "status": "draft",
+      "audio": {
+        "src": "audio/journal/thomas-letter-1839-09-10-2.mp3",
+        "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+      }
+    },
+    {
+      "id": "thomas-letter-1839-09-10-3",
+      "date": "1839-09-10",
+      "dateAsWritten": "Banks of the Yarra Port Phillip 10th Septr 1839",
+      "addressee": "G. A. Robinson, Chief Protector",
+      "writer": "thomas",
+      "pageIds": ["thomas-v8-i01-p004"],
+      "text": "Banks of the Yarra Port Phillip\n10th Septr 1839\nSir\nI have the honor to acknowledge your In-\nstruction of the 26th Ultimo, & shall promptly attend\nto the same, I am not aware that I can give\nthe Name Age & Sex of those visited the preceed-\ning Month, not being apprized that, that was\nrequired & not having recd the Communication\ntill the expiration of the period\nI have the honor to be, Sir &c &c\nWm Thomas A. P. A.",
+      "marginNotes": ["No 121", "To G. A. Robinson Esqr J.P. Chief Protector &c &c &c"],
+      "footnotes": [],
+      "journalId": "thomas-letters-1839",
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G. A. Robinson"],
+      "status": "draft",
+      "audio": {
+        "src": "audio/journal/thomas-letter-1839-09-10-3.mp3",
+        "credit": "Read by an AI-generated voice (elevenlabs/eleven-multilingual-v2, “Daniel”), 2026-12-01"
+      }
     }
   ],
   "places": [
@@ -326,6 +488,30 @@
       "lngLat": [151.2093, -33.8688],
       "precision": "regional",
       "source": "Mentioned as a comparison only (Thomas spent some months in Sydney before sailing to Port Phillip); nothing in the entry happened there."
+    },
+    {
+      "id": "yarra-banks-1839",
+      "nameAsWritten": "Banks of the Yarra",
+      "nameToday": "The Yarra (Birrarung) beside the Melbourne township",
+      "lngLat": [144.9655, -37.8203],
+      "precision": "regional",
+      "source": "The heading of each letter. Thomas does not say where on the river he was writing from; the point marks the reach of the river beside the 1839 township, not a spot. On 8 September he also visited \"the Native Encampment by the Yarra\", which is not located either. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "arthurs-seat-1839",
+      "nameAsWritten": "Arthurs Seat",
+      "nameToday": "Arthurs Seat, Mornington Peninsula",
+      "lngLat": [144.949, -38.354],
+      "precision": "regional",
+      "source": "Thomas writes of leaving for Arthurs Seat and of the families he left there. The point is the hill of that name; where on the peninsula his station and the families were is not given in these letters. Not yet signed off.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
     }
   ]
 }
