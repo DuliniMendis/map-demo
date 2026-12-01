@@ -19,6 +19,7 @@ import {
   searchEntries,
   tokenise,
 } from './markup';
+import { SCENES } from './scenes';
 import { canReadAloud, playPageTurn, readAloud, type Reader } from './sound';
 import { KIND_LABELS, WRITERS, kindOf, matchesFilter, type JournalFilter } from './writers';
 import './journal.css';
@@ -110,6 +111,21 @@ function Transcription({ text }: { text: string }): ReactNode {
   });
 }
 
+/** Width asked of an IIIF server for the preview of a manuscript page (shown at half this). */
+const THUMB_PX = 200;
+
+/**
+ * A small image of the page for the preview, or null where the library offers none. IIIF servers
+ * scale on request; State Library Victoria's delivery server has its own thumbnail call (its full
+ * page files run to several megabytes, too heavy for a preview).
+ */
+function thumbnailOf(page: JournalPage): string | null {
+  if (!page.image) return `${page.iiif}/full/${THUMB_PX},/0/default.jpg`;
+  return page.image.includes('dps_func=stream')
+    ? page.image.replace('dps_func=stream', 'dps_func=thumbnail')
+    : null;
+}
+
 /** The manuscript page, loaded from the library's IIIF server only when asked for. */
 function Facsimile({ page }: { page: JournalPage }) {
   const tid = useTid();
@@ -117,18 +133,41 @@ function Facsimile({ page }: { page: JournalPage }) {
   const [open, setOpen] = useState(() => useAppStore.getState().view === 'reader');
   const [zoomed, setZoomed] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const thumb = thumbnailOf(page);
   const id = useId();
   return (
     <div className="diary-facsimile">
       <button
         type="button"
-        className="cm-button cm-button--quiet"
+        className="diary-facsimile__toggle"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
         data-testid={tid(`view-page-${page.imageIndex}`)}
       >
-        {open ? 'Hide' : 'View'} original page {page.imageIndex}
+        {/* A small preview of the page, until the page itself is opened below. */}
+        {!open && thumb && !thumbFailed && (
+          <img
+            className="diary-facsimile__thumb"
+            src={thumb}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setThumbFailed(true)}
+            data-testid={tid(`page-thumb-${page.imageIndex}`)}
+          />
+        )}
+        <span>
+          <strong>
+            {open ? 'Hide' : 'View'} original page {page.imageIndex}
+          </strong>
+          {!open && (
+            <span className="diary-facsimile__hint">
+              The manuscript in {WRITERS[page.writer].name}’s hand
+            </span>
+          )}
+        </span>
       </button>
       {open && (
         <figure id={id} className="diary-facsimile__figure">
@@ -166,6 +205,56 @@ function Facsimile({ page }: { page: JournalPage }) {
         </figure>
       )}
     </div>
+  );
+}
+
+/** The entry's picture, with its little animation where the entry has a story to act out. */
+function Illustration({ entry }: { entry: JournalEntry }) {
+  const tid = useTid();
+  const uid = useId();
+  const reducedMotion = useAppStore((s) => s.reducedMotion);
+  const [playing, setPlaying] = useState(!reducedMotion);
+  const image = entry.image;
+  if (!image) return null;
+  const scene = SCENES[entry.id];
+  const src = `${import.meta.env.BASE_URL}${image.src}`;
+  return (
+    <figure className="diary-figure">
+      <div className="diary-figure__frame" data-paused={!playing}>
+        <img src={src} alt={image.alt} width={960} height={960} />
+        {scene?.layers.map((l, i) => (
+          // The picture is square and shown 4:3, cut from its middle; the overlay is cut the same.
+          <svg
+            key={i}
+            className="diary-scene"
+            viewBox="0 120 960 720"
+            preserveAspectRatio="xMidYMid slice"
+            style={{ mixBlendMode: l.blend }}
+            aria-hidden="true"
+            data-testid={tid('diary-scene')}
+          >
+            {l.draw(`${uid}${i}`, src)}
+          </svg>
+        ))}
+      </div>
+      <figcaption>
+        {image.credit}
+        {scene && (
+          <>
+            {' '}
+            Movement added to follow the entry: {scene.story}.{' '}
+            <button
+              type="button"
+              className="diary-link"
+              onClick={() => setPlaying((p) => !p)}
+              data-testid={tid('diary-scene-toggle')}
+            >
+              {playing ? 'Pause' : 'Play'} the animation
+            </button>
+          </>
+        )}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -423,17 +512,7 @@ function RightPage({ entry, revealed }: { entry: JournalEntry; revealed: boolean
 
   return (
     <>
-      {entry.image && (
-        <figure className="diary-figure">
-          <img
-            src={`${import.meta.env.BASE_URL}${entry.image.src}`}
-            alt={entry.image.alt}
-            width={960}
-            height={960}
-          />
-          <figcaption>{entry.image.credit}</figcaption>
-        </figure>
-      )}
+      <Illustration entry={entry} />
       {/* Reader View: the manuscript sits with the illustration, ahead of the map details. */}
       {reader && facsimiles}
       <Where entry={entry} places={journal.places} />

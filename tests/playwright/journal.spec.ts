@@ -11,6 +11,9 @@ test.describe('journal diary', () => {
     await context.route('https://files-collection.sl.nsw.gov.au/**', (route) =>
       route.fulfill({ path: 'tests/fixtures/tiles/fallback/imagery-256.png' }),
     );
+    await context.route('https://rosetta.slv.vic.gov.au/**', (route) =>
+      route.fulfill({ path: 'tests/fixtures/tiles/fallback/imagery-256.png' }),
+    );
   });
 
   test('select an entry: text and notes show, the map flies there, the page image loads', async ({
@@ -63,7 +66,10 @@ test.describe('journal diary', () => {
       'true',
     );
 
+    // The original page is previewed as a small image; opening it shows the page itself.
+    await expect(diary.getByTestId('page-thumb-11')).toBeVisible();
     await diary.getByTestId('view-page-11').click();
+    await expect(diary.getByTestId('page-thumb-11')).toHaveCount(0);
     const image = diary.getByTestId('page-image');
     await expect(image).toBeVisible();
     await expect
@@ -91,6 +97,41 @@ test.describe('journal diary', () => {
     await page.getByTestId('diary-prev').click();
     await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Friday 4 January 1839');
     await expect(diary.getByTestId('diary-read-aloud')).toContainText('Read aloud');
+  });
+
+  test('an entry with a little story has an animated illustration that can be paused', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?j=thomas-1839-01-14');
+    const diary = page.getByTestId('diary-page');
+    await expect(diary.getByTestId('diary-scene').first()).toBeAttached();
+    const running = (selector: string) =>
+      diary
+        .locator(selector)
+        .first()
+        .evaluate((el) => el.getAnimations().every((a) => a.playState === 'running'));
+    expect(await running('.scene-sun')).toBe(true);
+    const toggle = diary.getByTestId('diary-scene-toggle');
+    await expect(toggle).toHaveText('Pause the animation');
+    await toggle.click();
+    await expect(toggle).toHaveText('Play the animation');
+    expect(await running('.scene-sun')).toBe(false);
+
+    // A ship in a gale: she rocks on the swell, and stops with the same button.
+    await page.goto('/?j=gellibrand-1836-01-17');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Sunday 17 January 1836');
+    expect(await running('.scene-ship')).toBe(true);
+    await toggle.click();
+    expect(await running('.scene-ship')).toBe(false);
+
+    // No story to act out: the picture stays still.
+    await page.goto('/?j=thomas-1839-01-04');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Friday 4 January 1839');
+    await expect(diary.getByTestId('diary-scene')).toHaveCount(0);
   });
 
   test(`deep link ?j=${ENTRY} restores the entry and the camera`, async ({ page }) => {
@@ -195,6 +236,10 @@ test.describe('journal diary', () => {
       /rosetta\.slv\.vic\.gov\.au/,
     );
     await expect(diary).toContainText('State Library Victoria');
+
+    // Closed, the page is previewed with the library's small thumbnail, not its multi-megabyte file.
+    await diary.getByTestId('view-page-72').click();
+    await expect(diary.getByTestId('page-thumb-72')).toHaveAttribute('src', /dps_func=thumbnail/);
     await expect(page.getByTestId('diary-contents-toggle')).toContainText('Entry 1 of 3');
   });
 
