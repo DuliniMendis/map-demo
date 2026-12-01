@@ -731,37 +731,134 @@
   height: 100%;
   pointer-events: none;
 }
-.diary-figure__frame[data-paused='true'] :is(img, .diary-scene *) {
+.diary-figure__frame[data-paused='true'] .diary-scene * {
   animation-play-state: paused;
 }
-/* A ship in a gale: the whole picture heaves, a little enlarged so its edges stay out of sight. */
-.diary-figure__frame[data-camera] {
-  overflow: hidden;
+/* A ship in a gale: she rolls and pitches about her waterline, never quite the same way twice. */
+.scene-ship {
+  transform-origin: 335px 592px;
+  animation:
+    scene-roll 5.2s ease-in-out infinite alternate,
+    scene-pitch 3.4s ease-in-out infinite alternate;
 }
-.diary-figure__frame[data-camera='heave'] img {
-  animation: scene-heave 7s ease-in-out infinite;
-}
-@keyframes scene-heave {
-  0%,
-  100% {
-    transform: scale(1.09) rotate(-1.3deg) translate(0, 0.9%);
-  }
-  25% {
-    transform: scale(1.09) rotate(0.5deg) translate(0.5%, -0.9%);
-  }
-  50% {
-    transform: scale(1.09) rotate(1.4deg) translate(0, 1%);
-  }
-}
-.scene-spray {
-  animation: scene-spray 1s linear infinite;
-}
-@keyframes scene-spray {
+@keyframes scene-roll {
   from {
-    translate: -260px 0;
+    rotate: -1.7deg;
   }
   to {
-    translate: 1200px 0;
+    rotate: 1.5deg;
+  }
+}
+@keyframes scene-pitch {
+  from {
+    translate: -2px -4px;
+  }
+  to {
+    translate: 2px 5px;
+  }
+}
+.scene-tree {
+  animation: scene-tree 4s ease-in-out infinite alternate;
+}
+@keyframes scene-tree {
+  from {
+    rotate: -0.7deg;
+  }
+  to {
+    rotate: 0.9deg;
+  }
+}
+/* A grazing horse: a few short tugs at the grass, then the head comes up a little to chew. */
+.scene-nibble {
+  transform-origin: 594px 489px;
+  animation: scene-nibble 5s ease-in-out infinite;
+}
+@keyframes scene-nibble {
+  0%,
+  16%,
+  32%,
+  48%,
+  100% {
+    rotate: 0deg;
+  }
+  8% {
+    rotate: 1.6deg;
+  }
+  24% {
+    rotate: 2deg;
+  }
+  40% {
+    rotate: 1.3deg;
+  }
+  64%,
+  84% {
+    rotate: 4deg;
+  }
+}
+/* A sheet of paper in the wind: a corner flicks up twice in a gust, then lies still a while. */
+.scene-flick {
+  animation: scene-flick 7s ease-in-out infinite;
+}
+.scene-flick-shadow {
+  opacity: 0;
+  animation: scene-flick-shadow 7s ease-in-out infinite;
+}
+@keyframes scene-flick {
+  0%,
+  15%,
+  34%,
+  100% {
+    transform: none;
+  }
+  9% {
+    transform: var(--lift);
+  }
+  23% {
+    transform: var(--lift);
+  }
+}
+@keyframes scene-flick-shadow {
+  0%,
+  15%,
+  34%,
+  100% {
+    opacity: 0;
+  }
+  9%,
+  23% {
+    opacity: 1;
+  }
+}
+/* Ducks far off on the river: a slow passage, each bobbing in its own time. */
+.scene-ducks {
+  opacity: 0;
+  animation: scene-ducks 50s linear infinite;
+}
+.scene-paddle {
+  animation: scene-paddle 1.5s ease-in-out infinite alternate;
+}
+@keyframes scene-ducks {
+  0% {
+    opacity: 0;
+    translate: 565px 409px;
+  }
+  5%,
+  93% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 850px 397px;
+  }
+}
+@keyframes scene-paddle {
+  from {
+    translate: 0 -0.5px;
+    rotate: -3deg;
+  }
+  to {
+    translate: 0 0.6px;
+    rotate: 3deg;
   }
 }
 /* A brig under way on still water: her reflection rocks, ripples leave her and fade. */

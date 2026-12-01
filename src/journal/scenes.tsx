@@ -8,8 +8,6 @@ import type { CSSProperties, ReactNode } from 'react';
 export interface Scene {
   /** Completes "Movement added to follow the entry: …". */
   story: string;
-  /** Rocks the picture itself, as if seen from another deck. */
-  camera?: 'heave';
   layers: SceneLayer[];
 }
 export interface SceneLayer {
@@ -106,19 +104,6 @@ const vapour =
     </>
   );
 
-/** Spray torn off the wave crests and flung downwind, low over the sea. */
-const SPRAY = Array.from({ length: 30 }, (_, i) => {
-  const r = (n: number) => rand(i + 40, n);
-  return {
-    y: 540 + r(1) * 300,
-    length: 26 + r(2) * 50,
-    seconds: 0.8 + r(3) * 0.9,
-    after: -r(4) * 2,
-    light: r(5) > 0.4,
-    strength: 0.35 + r(6) * 0.45,
-  };
-});
-
 /** Ripples leaving the brig: [x, y, drift x, drift y, seconds, start]. */
 const WAKE: [number, number, number, number, number, number][] = [
   [716, 586, 70, 4, 5, 0],
@@ -130,6 +115,47 @@ const WAKE: [number, number, number, number, number, number][] = [
   [520, 603, -8, 18, 5.8, -3.6],
   [620, 604, 10, 18, 6.2, -1.2],
 ];
+
+/**
+ * Trees round the cove, each lifted from the drawing inside a soft outline and swayed about the foot
+ * of its trunk: [outline, pivot x, pivot y, seconds, start].
+ */
+const TREES: [string, number, number, number, number][] = [
+  [
+    'M-30 345 -10 150 110 80 265 90 360 185 355 315 255 350 175 340 125 425 55 440z',
+    90,
+    480,
+    4.6,
+    0,
+  ],
+  ['M250 400 268 345 330 325 388 350 394 420 370 470 280 470z', 322, 485, 3.7, -1.4],
+  ['M775 430 800 350 880 320 975 350 975 470 930 505 820 500z', 902, 520, 4.1, -2.6],
+];
+
+/**
+ * Corners of the map lying in the case: [outline of the corner, hinge x, hinge y, how it lifts,
+ * seconds, start]. Each folds up along a line through its hinge, towards the middle of the sheet.
+ */
+const CORNERS: [string, number, number, string, number, number][] = [
+  ['640.9 588.4 692.7 601.7 640.9 618.9', 640.9, 604, 'skewY(-11deg) scaleX(.8)', 6.5, 0],
+  ['432.8 656 529.1 656 466.7 676.7', 480, 656, 'skewX(-9deg) scaleY(.45)', 7.5, -2.8],
+  ['385 588.6 338.3 598.3 385 626.8', 385, 606, 'skewY(10deg) scaleX(.8)', 8.5, -5.5],
+];
+
+/** Ducks in a loose line, far off: [x, y, size, bob seconds, start] within the moving group. */
+const DUCKS: [number, number, number, number, number][] = [
+  [0, 0, 1, 1.5, 0],
+  [-30, 5, 0.9, 1.3, -0.5],
+  [-52, -2, 0.82, 1.7, -0.9],
+  [-84, 6, 0.86, 1.4, -0.2],
+];
+
+/** The grazing horse's head and neck, traced from the drawing, cut across the neck at the shoulder. */
+const HORSE_HEAD =
+  'M538 506 552 513 556 508 561 497 568 484 577 472 588 461 596 455 594 521 588 524 585 531 584 542 581 553 575 564 569 574 565 583 560 590 549 590 543 585 540 576 540 560 541 545 542 533 544 523 541 515z';
+
+/** Where bare ground is painted behind the head: the same outline, stopping short of the hinge. */
+const HORSE_GROUND = HORSE_HEAD.replace('588 461 596 455 594 521 588 524 585 531', '581 500');
 
 const SPARKS: [x: number, y: number, after: number, drift: number][] = [
   [446, 500, 0, 14],
@@ -143,25 +169,28 @@ const SPARKS: [x: number, y: number, after: number, drift: number][] = [
 export const SCENES: Readonly<Record<string, Scene>> = {
   // "we encountered a severe gale of Wind from the N.W., & the Vessel laid too for 3 nights & 2 days"
   'gellibrand-1836-01-17': {
-    story:
-      'the ship lies to in the gale, heaving on the swell while the wind tears spray off the waves',
-    camera: 'heave',
+    story: 'the ship lies to in the gale, rolling and pitching on the swell',
     layers: [
-      layer('normal', () => (
-        <g transform="rotate(7 480 480)" strokeLinecap="round" strokeWidth="2.2">
-          {SPRAY.map((s, i) => (
-            <line
-              key={i}
-              className="scene-spray"
-              x2={s.length}
-              y1={s.y}
-              y2={s.y}
-              stroke={s.light ? '#fffdf8' : '#4a453d'}
-              strokeOpacity={s.light ? s.strength + 0.2 : s.strength * 0.6}
-              style={{ animationDuration: `${s.seconds}s`, animationDelay: `${s.after}s` }}
-            />
-          ))}
-        </g>
+      // The ship is lifted from the drawing with a margin of sky and sea round her, and rocked about
+      // her waterline. The margin is wider than she ever moves, so the ship as drawn stays hidden.
+      layer('normal', (u, src) => (
+        <>
+          <defs>
+            <filter id={`${u}-feather`} x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="11" />
+            </filter>
+            <mask id={`${u}-ship`} maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="700">
+              <path
+                d="M70 575 78 400 150 150 250 10 430 40 500 190 655 350 650 410 575 560 545 622 150 626z"
+                fill="#fff"
+                filter={`url(#${u}-feather)`}
+              />
+            </mask>
+          </defs>
+          <g className="scene-ship">
+            <image href={src} width="960" height="960" mask={`url(#${u}-ship)`} />
+          </g>
+        </>
       )),
     ],
   },
@@ -169,8 +198,41 @@ export const SCENES: Readonly<Record<string, Scene>> = {
   // "the little Brig was dispatch'd to Batavia"
   'macarthur-letter-1791-03-07': {
     story:
-      'the little brig stands out of the cove, her reflection and wake moving on the still water',
+      'the little brig stands out of the cove, her reflection and wake moving on the water, the trees stirring ashore',
     layers: [
+      layer('normal', (u, src) => (
+        <>
+          <defs>
+            <filter id={`${u}-edge`} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
+            {TREES.map(([outline], i) => (
+              <mask
+                key={i}
+                id={`${u}-tree${i}`}
+                maskUnits="userSpaceOnUse"
+                width="960"
+                height="960"
+              >
+                <path d={outline} fill="#fff" filter={`url(#${u}-edge)`} />
+              </mask>
+            ))}
+          </defs>
+          {TREES.map(([, x, y, seconds, after], i) => (
+            <g
+              key={i}
+              className="scene-tree"
+              style={{
+                transformOrigin: `${x}px ${y}px`,
+                animationDuration: `${seconds}s`,
+                animationDelay: `${after}s`,
+              }}
+            >
+              <image href={src} width="960" height="960" mask={`url(#${u}-tree${i})`} />
+            </g>
+          ))}
+        </>
+      )),
       // The water under her, lifted from the drawing and set gently rocking.
       layer('normal', (u, src) => (
         <>
@@ -347,6 +409,138 @@ export const SCENES: Readonly<Record<string, Scene>> = {
               fill="#c9c1b8"
               filter={`url(#${u}-blur)`}
             />
+          </g>
+        </>
+      )),
+    ],
+  },
+
+  // "Went out on Horseback on my new Saddle — to see the Allotment on the Yarra"
+  'mccrae-1841-03-10': {
+    story: 'the saddle horse, tethered on the allotment, nibbles at the grass',
+    layers: [
+      // Only the head and neck move: they are lifted from the drawing along their own outline and
+      // hinged where the neck meets the shoulder. Bare ground is painted where the head was drawn,
+      // so nothing shows behind it when it lifts.
+      layer('normal', (u, src) => (
+        <>
+          <defs>
+            <filter id={`${u}-soften`}>
+              <feGaussianBlur stdDeviation=".6" />
+            </filter>
+            <mask
+              id={`${u}-head`}
+              maskUnits="userSpaceOnUse"
+              x="520"
+              y="440"
+              width="100"
+              height="160"
+            >
+              <path d={HORSE_HEAD} fill="#fff" filter={`url(#${u}-soften)`} />
+            </mask>
+          </defs>
+          <path d={HORSE_GROUND} fill="#e5dbc9" />
+          <g className="scene-nibble">
+            <image href={src} width="960" height="960" mask={`url(#${u}-head)`} />
+          </g>
+        </>
+      )),
+    ],
+  },
+
+  // "a case wth sundry presents … 39 Bks of great importance … wth a Map of Australia"
+  'thomas-letter-1839-09-08-2': {
+    story: 'the map lying in the opened case lifts at its corners in the wind',
+    layers: [
+      layer('normal', (u, src) =>
+        CORNERS.map(([outline, x, y, lift, seconds, after], i) => {
+          const timing = { animationDuration: `${seconds}s`, animationDelay: `${after}s` };
+          return (
+            <g key={i}>
+              <clipPath id={`${u}-corner${i}`}>
+                <polygon points={outline} />
+              </clipPath>
+              {/* What the lifted corner uncovers: its own shadow on the books. */}
+              <polygon
+                className="scene-flick-shadow"
+                points={outline}
+                fill="#5a544b"
+                style={timing}
+              />
+              <g
+                className="scene-flick"
+                style={
+                  { ...timing, transformOrigin: `${x}px ${y}px`, '--lift': lift } as CSSProperties
+                }
+              >
+                <image href={src} width="960" height="960" clipPath={`url(#${u}-corner${i})`} />
+              </g>
+            </g>
+          );
+        }),
+      ),
+    ],
+  },
+
+  // "Banks of the Yarra Port Phillip"
+  'thomas-letter-1839-09-10': {
+    story: 'ducks paddle along the Yarra beyond the tent',
+    layers: [
+      // Small and soft, as pencil would put them at that distance: a dark body, a paler back, a
+      // smudge of reflection and a scratch or two of wake.
+      layer('multiply', (u) => (
+        <>
+          <defs>
+            <filter id={`${u}-hand`} x="-30%" y="-60%" width="160%" height="220%">
+              <feTurbulence type="fractalNoise" baseFrequency=".18" numOctaves="2" seed="9" />
+              <feDisplacementMap
+                in="SourceGraphic"
+                scale="1.6"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+              <feGaussianBlur stdDeviation=".35" />
+            </filter>
+          </defs>
+          <g className="scene-ducks">
+            {DUCKS.map(([x, y, size, seconds, after], i) => (
+              <g
+                key={i}
+                transform={`translate(${x} ${y}) scale(${size})`}
+                filter={`url(#${u}-hand)`}
+              >
+                <path
+                  d="M-9 5.5h17M-6 7.5h11"
+                  stroke="#4a453d"
+                  strokeOpacity=".45"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M-12 4h-9M-11 6.5h-12M-13 1.5h-6"
+                  stroke="#4a453d"
+                  strokeOpacity=".4"
+                  strokeWidth=".7"
+                  strokeLinecap="round"
+                />
+                <g
+                  className="scene-paddle"
+                  style={{ animationDuration: `${seconds}s`, animationDelay: `${after}s` }}
+                >
+                  <path
+                    d="M-9 1q-2-3-4-3q3 5 8 6q6 1 10-2q1-2 0-3q1-4 3-4q2 0 2 2l3 1l-3 .7q-1 3-3 4q-6-3-16-1.700z"
+                    fill="#3f3a33"
+                    fillOpacity=".8"
+                  />
+                  <path
+                    d="M-6 .5q5-2 10 0"
+                    fill="none"
+                    stroke="#fbf6ea"
+                    strokeWidth="1.1"
+                    strokeOpacity=".5"
+                  />
+                </g>
+              </g>
+            ))}
           </g>
         </>
       )),

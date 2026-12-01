@@ -220,7 +220,7 @@ function Illustration({ entry }: { entry: JournalEntry }) {
   const src = `${import.meta.env.BASE_URL}${image.src}`;
   return (
     <figure className="diary-figure">
-      <div className="diary-figure__frame" data-paused={!playing} data-camera={scene?.camera}>
+      <div className="diary-figure__frame" data-paused={!playing}>
         <img src={src} alt={image.alt} width={960} height={960} />
         {scene?.layers.map((l, i) => (
           // The picture is square and shown 4:3, cut from its middle; the overlay is cut the same.

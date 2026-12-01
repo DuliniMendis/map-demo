@@ -121,12 +121,12 @@ test.describe('journal diary', () => {
     await expect(toggle).toHaveText('Play the animation');
     expect(await running('.scene-sun')).toBe(false);
 
-    // A ship in a gale: the picture itself heaves, and stops with the same button.
+    // A ship in a gale: she rocks on the swell, and stops with the same button.
     await page.goto('/?j=gellibrand-1836-01-17');
     await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Sunday 17 January 1836');
-    expect(await running('.diary-figure img')).toBe(true);
+    expect(await running('.scene-ship')).toBe(true);
     await toggle.click();
-    expect(await running('.diary-figure img')).toBe(false);
+    expect(await running('.scene-ship')).toBe(false);
 
     // No story to act out: the picture stays still.
     await page.goto('/?j=thomas-1839-01-04');
