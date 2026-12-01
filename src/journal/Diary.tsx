@@ -336,6 +336,11 @@ function LeftPage({ entry, revealed, onReveal }: LeftProps) {
       <p className="diary-page__kicker">
         {writer.name} · {writer.role}
       </p>
+      {entry.addressee && (
+        <p className="diary-page__to" data-testid={tid('diary-addressee')}>
+          Letter to {entry.addressee}
+        </p>
+      )}
       <h3
         id={live ? `${entry.id}-title` : undefined}
         ref={headingRef}
@@ -370,7 +375,10 @@ function LeftPage({ entry, revealed, onReveal }: LeftProps) {
           {live && <ReadAloud entry={entry} />}
           <blockquote className="diary-quote" cite={recordUrl}>
             <p className="diary-label">
-              As written by {writer.name} (headed “{entry.dateAsWritten}”)
+              {entry.addressee
+                ? 'His own copy of the letter, as written'
+                : `As written by ${writer.name}`}{' '}
+              (headed “{entry.dateAsWritten}”)
             </p>
             <p className="diary-text" lang="en" data-testid={tid('diary-text')}>
               <Transcription text={entry.text} />
@@ -565,6 +573,12 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
                     {writer.name.split(' ').at(-1)}
                     <br />
                     {years[0] === years[1] ? years[0] : `${years[0]}–${years[1]?.slice(2)}`}
+                    {j.kind === 'letters' && (
+                      <>
+                        <br />
+                        Letters
+                      </>
+                    )}
                   </span>
                 </span>
                 <span className="shelf-book__info">
@@ -574,12 +588,24 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
                   <strong className="shelf-book__title">{j.title}</strong>
                   <span className="shelf-book__summary">{j.summary}</span>
                   <span className="shelf-book__facts">
-                    {j.entryCount} {j.entryCount === 1 ? 'entry' : 'entries'},{' '}
-                    {formatShortDate(j.firstDate)} to {formatShortDate(j.lastDate)} · {j.pageCount}
+                    {j.entryCount}{' '}
+                    {j.kind === 'letters'
+                      ? j.entryCount === 1
+                        ? 'letter'
+                        : 'letters'
+                      : j.entryCount === 1
+                        ? 'entry'
+                        : 'entries'}
+                    , {formatShortDate(j.firstDate)} to {formatShortDate(j.lastDate)} ·{' '}
+                    {j.pageCount}
                     {j.imageCount ? ` of ${j.imageCount}` : ''} pages transcribed · {j.callNumber}
                   </span>
                   <span className="shelf-book__open">
-                    {resume ? `Continue at ${formatShortDate(resume.date)}` : 'Open the journal'}{' '}
+                    {resume
+                      ? `Continue at ${formatShortDate(resume.date)}`
+                      : j.kind === 'letters'
+                        ? 'Open the letterbook'
+                        : 'Open the journal'}{' '}
                     <span aria-hidden="true">→</span>
                   </span>
                 </span>
@@ -778,7 +804,8 @@ export function Diary() {
               }}
               data-testid="diary-contents-toggle"
             >
-              Entry {index + 1} of {entries.length} <span aria-hidden="true">▾</span>
+              {book?.kind === 'letters' ? 'Letter' : 'Entry'} {index + 1} of {entries.length}{' '}
+              <span aria-hidden="true">▾</span>
             </button>
             <button
               type="button"
@@ -835,7 +862,10 @@ export function Diary() {
                   >
                     <span className="diary-contents__date">{formatShortDate(e.date)}</span>
                     <span className="diary-contents__gist">
-                      {e.marginNotes[0] ? plainText(e.marginNotes[0]) : plainText(e.text)}
+                      {/* A letter's margin note is only its addressee; show how it begins instead. */}
+                      {e.marginNotes[0] && !e.addressee
+                        ? plainText(e.marginNotes[0])
+                        : plainText(e.addressee ? e.text.replace(/^[^\n]*\d{4}\n/, '') : e.text)}
                     </span>
                   </button>
                 </li>

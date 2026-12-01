@@ -24,7 +24,7 @@ test.describe('journal diary', () => {
 
     // The shelf lists the journals; opening one shows its first entry.
     const shelf = page.getByTestId('journal-shelf');
-    await expect(shelf.getByRole('button')).toHaveCount(1);
+    await expect(shelf.getByRole('button')).toHaveCount(2);
     await expect(shelf).toContainText('8 entries');
     await shelf.getByTestId('journal-open-thomas-1839').click();
     await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
@@ -107,6 +107,41 @@ test.describe('journal diary', () => {
     const camera = await getCamera(page);
     expect(camera.lng).toBeCloseTo(YARRA_CAMP.lng, 2);
     await expect(page).toHaveURL(new RegExp(`[?&]j=${ENTRY}(&|$)`));
+  });
+
+  test('the letterbook opens from the shelf; letters show who they are to', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?v=interactive');
+    const open = page.getByTestId('journal-open-thomas-letters-1839');
+    await expect(open).toContainText('5 letters');
+    await open.click();
+
+    const diary = page.getByTestId('diary-page');
+    await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Sunday 8 September 1839');
+    await expect(diary.getByTestId('diary-addressee')).toHaveText(
+      'Letter to G. A. Robinson, Chief Protector',
+    );
+    await expect(diary.getByTestId('diary-text')).toContainText(
+      'the Native Encampment by the Yarra',
+    );
+    await expect(page.getByTestId('diary-contents-toggle')).toContainText('Letter 1 of 5');
+    await expect(page).toHaveURL(/[?&]j=thomas-letter-1839-09-08(&|$)/);
+
+    // The second letter of the same day runs over the page break and has its own link.
+    await page.getByTestId('diary-next').click();
+    await expect(page).toHaveURL(/[?&]j=thomas-letter-1839-09-08-2(&|$)/);
+    await expect(diary.getByTestId('diary-text')).toContainText('39 Bks of great importance');
+    await expect(diary.getByTestId('diary-text')).toContainText('I will recopy');
+
+    // The third names Arthurs Seat as well as the Yarra.
+    await page.getByTestId('diary-next').click();
+    await expect(diary.getByTestId('place-chip-arthurs-seat-1839')).toBeVisible();
+    await expect(page.getByTestId('journal-pin-yarra-banks-1839')).toHaveAttribute(
+      'data-target',
+      'true',
+    );
   });
 
   test('All journals goes back to the shelf, which remembers the place', async ({ page }) => {

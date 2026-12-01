@@ -26,6 +26,8 @@ export interface JournalEntry {
   journalId: string; // JournalInfo.id
   date: string; // ISO date; ranges allowed ("1839-01-17/1839-01-18")
   dateAsWritten: string; // WS10 addition: the entry's own heading, e.g. "Thursday & Friday 18"
+  /** Letterbooks only: who the letter is to, from the writer's own note beside it. */
+  addressee?: string;
   writer: JournalWriter;
   pageIds: string[]; // an entry can span pages
   /**
@@ -66,6 +68,8 @@ export interface JournalInfo {
   recordUrl: string;
   /** Images in the library's digitised item; `pageCount` of them are transcribed so far. */
   imageCount?: number;
+  /** 'letters' for a letterbook (each entry is a letter); a journal when absent. */
+  kind?: 'letters';
   pageCount: number;
   entryCount: number;
   /** ISO dates of the first and last transcribed entries. */

@@ -1,0 +1,70 @@
+{
+  "_comment": "Hand-kept facts for the first five letters of William Thomas's 1839 letterbook (WS10). scripts/build-journals.ts joins this with transcriptions/. Every location is a draft until signed off.",
+  "id": "thomas-letters-1839",
+  "kind": "letters",
+  "idPrefix": "thomas-letter",
+  "title": "Letterbook, 8 September – 4 December 1839",
+  "summary": "William Thomas’s own copies of the letters he sent as Assistant Protector, mainly to the Chief Protector, George Augustus Robinson, and to Captain Lonsdale.",
+  "imageCount": 29,
+  "writer": "thomas",
+  "year": 1839,
+  "dir": "transcriptions/william-thomas-letterbook-1839",
+  "recordUrl": "https://collection.sl.nsw.gov.au/record/9Bv7LZB9",
+  "pagePrefix": "thomas-v8-i01",
+  "places": [
+    {
+      "id": "yarra-banks-1839",
+      "nameAsWritten": "Banks of the Yarra",
+      "nameToday": "The Yarra (Birrarung) beside the Melbourne township",
+      "lngLat": [144.9655, -37.8203],
+      "precision": "regional",
+      "source": "The heading of each letter. Thomas does not say where on the river he was writing from; the point marks the reach of the river beside the 1839 township, not a spot. On 8 September he also visited \"the Native Encampment by the Yarra\", which is not located either. Not yet signed off.",
+      "country": {
+        "name": "Kulin Country: Wurundjeri Woi-wurrung and Bunurong",
+        "source": "WS10 brief §2. To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "arthurs-seat-1839",
+      "nameAsWritten": "Arthurs Seat",
+      "nameToday": "Arthurs Seat, Mornington Peninsula",
+      "lngLat": [144.949, -38.354],
+      "precision": "regional",
+      "source": "Thomas writes of leaving for Arthurs Seat and of the families he left there. The point is the hill of that name; where on the peninsula his station and the families were is not given in these letters. Not yet signed off.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    }
+  ],
+  "entries": {
+    "thomas-letter-1839-09-08": {
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G A Robinson", "Mrs Thomas"]
+    },
+    "thomas-letter-1839-09-08-2": {
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G. A. Robinson", "Countess of S—", "Messrs Dredge Parker"],
+      "image": {
+        "prompt": "An opened wooden packing case on the grass outside a canvas tent, filled with leather-bound books and pamphlets, a folded map lying on top, gum trees and a river behind.",
+        "alt": "Pencil sketch of an opened packing case of books and a folded map outside a tent by a river."
+      }
+    },
+    "thomas-letter-1839-09-10": {
+      "placeIds": ["yarra-banks-1839", "arthurs-seat-1839"],
+      "people": ["G A Robinson"],
+      "image": {
+        "prompt": "Several sacks of flour stacked beside a canvas tent on a river bank, a bullock dray standing empty nearby, gum trees along the water.",
+        "alt": "Pencil sketch of sacks of flour stacked beside a tent on a river bank, with an empty dray."
+      }
+    },
+    "thomas-letter-1839-09-10-2": {
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G A Robinson"]
+    },
+    "thomas-letter-1839-09-10-3": {
+      "placeIds": ["yarra-banks-1839"],
+      "people": ["G. A. Robinson"]
+    }
+  }
+}

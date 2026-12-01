@@ -105,6 +105,74 @@ describe('parseEntries', () => {
   });
 });
 
+describe('letterbooks', () => {
+  const letters = { ...opts, idPrefix: 'thomas-letter' };
+
+  it('splits on [letter: …] lines, numbering letters that share a day', () => {
+    const entries = parseEntries(
+      [
+        page(
+          1,
+          '[letter: 1839-09-08 | G. A. Robinson, Chief Protector | Banks of the Yarra 8th Septr 1839]\n' +
+            'Banks of the Yarra 8th Septr 1839\nSir, one\n\n[margin: To G A Robinson]\n\n' +
+            '[letter: 1839-09-08 | G. A. Robinson, Chief Protector | Private]\nPrivate. two [cont. page 2]',
+        ),
+        page(
+          2,
+          '[cont. from page 1] and more\n\n' +
+            '[letter: 1839-09-10 | Captain Lonsdale | 10th Septr 1839]\nSir three',
+        ),
+      ],
+      letters,
+    );
+    expect(entries.map((e) => [e.id, e.date, e.addressee, e.dateAsWritten])).toEqual([
+      [
+        'thomas-letter-1839-09-08',
+        '1839-09-08',
+        'G. A. Robinson, Chief Protector',
+        'Banks of the Yarra 8th Septr 1839',
+      ],
+      ['thomas-letter-1839-09-08-2', '1839-09-08', 'G. A. Robinson, Chief Protector', 'Private'],
+      ['thomas-letter-1839-09-10', '1839-09-10', 'Captain Lonsdale', '10th Septr 1839'],
+    ]);
+    expect(entries[0]?.text).toBe('Banks of the Yarra 8th Septr 1839\nSir, one');
+    expect(entries[0]?.marginNotes).toEqual(['To G A Robinson']);
+    expect(entries[1]?.text).toBe('Private. two\n[pb: 2]\nand more');
+    expect(entries[1]?.pageIds).toEqual(['p1', 'p2']);
+  });
+
+  it('the five pilot letters build with their addressee and both pages of the private letter', () => {
+    const ann = JSON.parse(
+      readFileSync(join(ROOT, 'data/journals/thomas-letterbook-1839.json'), 'utf8'),
+    ) as JournalAnnotations;
+    const dir = join(ROOT, ann.dir);
+    const parsed = readdirSync(dir)
+      .filter((f) => /^page-\d+\.md$/.test(f))
+      .sort()
+      .map((f) => parsePage(readFileSync(join(dir, f), 'utf8')));
+    const built = assembleJournal(parsed, ann);
+    expect(built.journal).toMatchObject({
+      id: 'thomas-letters-1839',
+      kind: 'letters',
+      entryCount: 5,
+    });
+    expect(built.entries.map((e) => e.id)).toEqual([
+      'thomas-letter-1839-09-08',
+      'thomas-letter-1839-09-08-2',
+      'thomas-letter-1839-09-10',
+      'thomas-letter-1839-09-10-2',
+      'thomas-letter-1839-09-10-3',
+    ]);
+    expect(built.entries.every((e) => e.addressee === 'G. A. Robinson, Chief Protector')).toBe(
+      true,
+    );
+    expect(built.entries[1]?.pageIds).toEqual(['thomas-v8-i01-p001', 'thomas-v8-i01-p002']);
+    expect(built.pages[0]?.iiif).toBe(
+      'https://files-collection.sl.nsw.gov.au/iiif/2/8001%2F8001030.jpg',
+    );
+  });
+});
+
 describe('the 1839 pilot pages', () => {
   const ann = JSON.parse(
     readFileSync(join(ROOT, 'data/journals/thomas-1839.json'), 'utf8'),
@@ -157,10 +225,12 @@ describe('the 1839 pilot pages', () => {
     const built = JSON.parse(
       readFileSync(join(ROOT, 'public/data/journals.json'), 'utf8'),
     ) as JournalsFile;
-    expect(built.journals).toEqual([journal.journal]);
-    expect(built.pages).toEqual(journal.pages);
-    expect(built.places).toEqual(journal.places);
-    expect(built.entries.map((e) => ({ ...e, image: undefined, audio: undefined }))).toEqual(
+    const mine = <T extends { journalId: string }>(xs: T[]) =>
+      xs.filter((x) => x.journalId === journal.journal.id);
+    expect(built.journals[0]).toEqual(journal.journal);
+    expect(mine(built.pages)).toEqual(journal.pages);
+    expect(built.places.slice(0, journal.places.length)).toEqual(journal.places);
+    expect(mine(built.entries).map((e) => ({ ...e, image: undefined, audio: undefined }))).toEqual(
       journal.entries.map((e) => ({ ...e, image: undefined, audio: undefined })),
     );
   });

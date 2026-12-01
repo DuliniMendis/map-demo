@@ -22,5 +22,13 @@
   "thomas-1839-02-05": {
     "alt": "Pencil sketch of a campfire at night beside tents, one lit from inside by a lantern.",
     "credit": "Pencil illustration, AI-generated with bfl/flux-3-image-klein, 2026-11-14. An imagined scene, not a record."
+  },
+  "thomas-letter-1839-09-08-2": {
+    "alt": "Pencil sketch of an opened packing case of books and a folded map outside a tent by a river.",
+    "credit": "Pencil illustration, AI-generated with bfl/flux-3-image-klein, 2026-12-01. An imagined scene, not a record."
+  },
+  "thomas-letter-1839-09-10": {
+    "alt": "Pencil sketch of sacks of flour stacked beside a tent on a river bank, with an empty dray.",
+    "credit": "Pencil illustration, AI-generated with bfl/flux-3-image-klein, 2026-12-01. An imagined scene, not a record."
   }
 }
