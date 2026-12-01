@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { NO_FILTER, type JournalFilter } from '../journal/writers';
 import type { JournalsFile } from '../types/journal';
 import type { Nation } from '../types/nation';
 
@@ -57,6 +58,9 @@ export interface AppState {
   focusedPlaceId: string | null; // a place of the selected entry the reader asked to see
   journalPlaceFilter: string | null; // contents list narrowed to one place (marker click)
   showJournalLayer: boolean; // journal place markers on the map
+  /** Which authors' journals (and which kind) the shelf lists and the map pins. */
+  journalFilter: JournalFilter;
+  setJournalFilter(f: Partial<JournalFilter>): void;
   /** Opens the journal at `id` (in the Interactive View unless the Reader View is showing). */
   selectEntry(id: string): void;
   /** Back to the shelf of journals: the diary stays open with no entry selected. */
@@ -168,6 +172,8 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
   focusedPlaceId: null,
   journalPlaceFilter: null,
   showJournalLayer: true,
+  journalFilter: { ...NO_FILTER },
+  setJournalFilter: (f) => set((s) => ({ journalFilter: { ...s.journalFilter, ...f } })),
 
   setJournal: (journal) => set({ journal }),
   selectEntry: (selectedEntryId) =>

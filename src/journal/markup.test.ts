@@ -72,7 +72,38 @@ describe('journal pins', () => {
   it('zoomed out, keeps one pin per group of nearby places', async () => {
     const { farZoomPlaces } = await import('./JournalLayer');
     const journal = built as JournalsFile;
-    expect([...farZoomPlaces(journal.places)]).toEqual(['yarra-camp-1839']);
+    // One pin for the Port Phillip region and one for Sydney; the caller puts the busiest first.
+    expect([...farZoomPlaces(journal.places)]).toEqual(['point-grant-1836', 'sydney-cove-1791']);
+    const camp = journal.places.find((p) => p.id === 'yarra-camp-1839')!;
+    expect([...farZoomPlaces([camp, ...journal.places])]).toEqual([
+      'yarra-camp-1839',
+      'sydney-cove-1791',
+    ]);
+    // Only regions left (the letterbook's places): one of them still gets a pin.
+    const regions = journal.places.filter((p) => p.precision === 'regional');
+    expect(farZoomPlaces(regions).size).toBeGreaterThan(0);
+  });
+
+  it('the author and type filter decides which places get a pin', async () => {
+    const { usedPlaces } = await import('./JournalLayer');
+    const journal = built as JournalsFile;
+    const ids = (f: Parameters<typeof usedPlaces>[1], open: string | null = null) =>
+      usedPlaces(journal, f, open).map((u) => u.place.id);
+    expect(ids({ author: 'all', kind: 'all' })).toContain('yarra-camp-1839');
+    expect(ids({ author: 'thomas', kind: 'letters' })).toEqual([
+      'yarra-banks-1839',
+      'arthurs-seat-1839',
+    ]);
+    expect(ids({ author: 'mccrae', kind: 'all' })).toContain('jolimont-1841');
+    expect(ids({ author: 'mccrae', kind: 'all' })).not.toContain('yarra-camp-1839');
+    expect(ids({ author: 'all', kind: 'letters' })).toContain('sydney-cove-1791');
+    expect(ids({ author: 'thomas', kind: 'journal' })).not.toContain('arthurs-seat-1839');
+    expect(ids({ author: 'robinson', kind: 'all' })).toEqual([]);
+    // The journal lying open keeps its pins whatever the filter says.
+    expect(ids({ author: 'robinson', kind: 'all' }, 'thomas-letters-1839')).toEqual([
+      'yarra-banks-1839',
+      'arthurs-seat-1839',
+    ]);
   });
 });
 

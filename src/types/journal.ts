@@ -1,7 +1,7 @@
 // WS10 — Protector journals. Shape of public/data/journals.json, written by scripts/build-journals.ts.
 // See docs/workstreams/WS10-journal-diary.md §4; fields marked "WS10 addition" are not in that brief.
 
-export type JournalWriter = 'thomas' | 'robinson';
+export type JournalWriter = 'thomas' | 'robinson' | 'macarthur' | 'mccrae' | 'gellibrand';
 
 export interface JournalPage {
   id: string; // "thomas-v1-i03-p009"
@@ -9,7 +9,11 @@ export interface JournalPage {
   writer: JournalWriter;
   callNumber: string; // "MLMSS 214/vol. 1, Item 03"
   imageIndex: number; // 9
-  iiif: string; // IIIF image service base, without /full/…/default.jpg
+  iiif: string; // IIIF image service base, without /full/…/default.jpg ('' when `image` is set)
+  /** The page image itself, for libraries that serve a plain file instead of IIIF. */
+  image?: string;
+  /** Who to acknowledge for the page image, as the holding library asks. */
+  credit: string;
   recordUrl: string;
   text: string; // transcription with markers intact
 }

@@ -9,14 +9,20 @@
  * VERCEL_OIDC_TOKEN). Saves public/audio/journal/<entry id>.mp3 and records the credit in
  * data/journal-audio.json. Afterwards run `node scripts/build-journals.ts`.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { JournalsFile } from '../src/types/journal.ts';
 import { speechText } from '../src/journal/tokens.ts';
 import { readJson, writeJsonFormatted } from './lib/io.ts';
-import type { JournalAudioManifest } from './lib/journals.ts';
-import { JOURNAL_AUDIO_DIR, JOURNAL_AUDIO_FILE, JOURNALS_FILE, todayAu } from './lib/paths.ts';
+import type { JournalAnnotations, JournalAudioManifest } from './lib/journals.ts';
+import {
+  JOURNAL_AUDIO_DIR,
+  JOURNAL_AUDIO_FILE,
+  JOURNALS_DATA_DIR,
+  JOURNALS_FILE,
+  todayAu,
+} from './lib/paths.ts';
 
 /** ElevenLabs "Daniel": a deep, measured British male voice. */
 const DEFAULT_VOICE = 'onwK4e9ZLuTAKqWW03F9';
@@ -34,6 +40,12 @@ async function main() {
     },
   });
   const entries = readJson<JournalsFile>(JOURNALS_FILE).entries;
+  // A journal can name its own voice (data/journals/<journal>.json, `voice`).
+  const voices = new Map<string, { id: string; name: string }>();
+  for (const file of readdirSync(JOURNALS_DATA_DIR).filter((f) => f.endsWith('.json'))) {
+    const ann = readJson<JournalAnnotations>(join(JOURNALS_DATA_DIR, file));
+    if (ann.voice) voices.set(ann.id, ann.voice);
+  }
   const only = values.ids?.split(',').map((s) => s.trim());
   for (const id of only ?? []) {
     if (!entries.some((e) => e.id === id)) throw new Error(`unknown entry ${id}`);
@@ -58,18 +70,19 @@ async function main() {
     : {};
   const failed: string[] = [];
   for (const e of todo) {
+    const voice = voices.get(e.journalId) ?? { id: values.voice, name: values['voice-name'] };
     try {
       const { audio } = await generateSpeech({
         model: values.model,
         text: speechText(e.text),
-        voice: values.voice,
+        voice: voice.id,
         outputFormat: 'mp3',
         language: 'en',
         abortSignal: AbortSignal.timeout(240_000),
       });
       writeFileSync(join(JOURNAL_AUDIO_DIR, `${e.id}.mp3`), audio.uint8Array);
       manifest[e.id] = {
-        credit: `Read by an AI-generated voice (${values.model}, “${values['voice-name']}”), ${todayAu()}`,
+        credit: `Read by an AI-generated voice (${values.model}, “${voice.name}”), ${todayAu()}`,
       };
       const sorted = Object.fromEntries(
         Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b, 'en')),

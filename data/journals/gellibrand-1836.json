@@ -1,0 +1,89 @@
+{
+  "_comment": "Hand-kept facts for the first two pages of J. T. Gellibrand's 1836 memorandum. Every location is a draft until signed off.",
+  "id": "gellibrand-1836",
+  "title": "Memorandum of a trip to Port Phillip, January–February 1836",
+  "summary": "Joseph Tice Gellibrand’s account of sailing from Van Diemen’s Land for the new settlement at Port Phillip with sheep for the Port Phillip Association, landing at Western Port instead.",
+  "imageCount": 26,
+  "writer": "gellibrand",
+  "year": 1836,
+  "dir": "transcriptions/gellibrand-memorandum-1836",
+  "recordUrl": "https://handle.slv.vic.gov.au/10381/160318",
+  "pagePrefix": "gellibrand-memo",
+  "credit": "State Library Victoria",
+  "places": [
+    {
+      "id": "point-grant-1836",
+      "nameAsWritten": "Point Grant",
+      "nameToday": "Point Grant (The Nobbies), Phillip Island",
+      "lngLat": [145.118, -38.515],
+      "precision": "approximate",
+      "source": "Named in the memorandum; the ship was off the point, not at it. Point Grant is the western tip of Phillip Island. Not yet signed off.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "cape-schanck-1836",
+      "nameAsWritten": "Cape Schank",
+      "nameToday": "Cape Schanck, Mornington Peninsula",
+      "lngLat": [144.886, -38.493],
+      "precision": "regional",
+      "source": "Named in the memorandum as a bearing; the ship was about 20 miles off. The point is the cape itself.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "sandy-point-1836",
+      "nameAsWritten": "Sandy Point",
+      "nameToday": "Sandy Point, Western Port",
+      "lngLat": [145.235, -38.418],
+      "precision": "approximate",
+      "source": "The memorandum says the vessel anchored near Sandy Point in Western Port. The point marks the headland of that name on the western shore; where the ship lay is not known. Not yet signed off.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    },
+    {
+      "id": "phillip-island-1836",
+      "nameAsWritten": "Philip Island",
+      "nameToday": "Phillip Island (Millowl)",
+      "lngLat": [145.23, -38.49],
+      "precision": "regional",
+      "source": "The party landed on the island for about an hour; where is not said. The point marks the island as a whole.",
+      "country": {
+        "name": "Bunurong Country",
+        "source": "Thomas's district covered the people he called the Boonwoorong (M. H. Fels, La Trobe Journal 43, 1989). To be confirmed with Traditional Owner organisations."
+      }
+    }
+  ],
+  "entries": {
+    "gellibrand-1836-01-17": {
+      "placeIds": ["point-grant-1836", "cape-schanck-1836"],
+      "people": [
+        "my son Tom",
+        "Mr Wm Robertson",
+        "Mr Gardiner",
+        "Mr Leake",
+        "Mr Malcolm",
+        "Mr Mudie",
+        "Capt. Swanston"
+      ],
+      "image": {
+        "prompt": "A three-masted sailing ship under close-reefed topsails labouring in heavy seas off a low rocky headland, storm clouds, spray.",
+        "alt": "Pencil sketch of a sailing ship in a gale off a rocky headland."
+      }
+    },
+    "gellibrand-1836-01-24": {
+      "placeIds": ["sandy-point-1836", "phillip-island-1836"],
+      "people": ["Mr Mudie", "Mr Robinson", "Mr Gardiner", "Mr Leake", "my son Tom", "Thom"]
+    },
+    "gellibrand-1836-01-25": {
+      "placeIds": ["phillip-island-1836"],
+      "people": ["Mr Malcolm", "Mr Robinson", "Mr Mudie"]
+    }
+  }
+}
