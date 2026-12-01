@@ -35,6 +35,28 @@ test.describe('home page', () => {
     await expect(page.getByTestId('map-canvas')).toBeVisible();
   });
 
+  test('the map loads with the Layers panel closed, and remembers when it is opened', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('cleared')) {
+        localStorage.removeItem('country-map:layers-panel');
+        sessionStorage.setItem('cleared', '1');
+      }
+    });
+    await page.goto('/?v=map');
+    const toggle = page.getByRole('button', { name: /^Layers/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('layer-toggle-imagery')).toBeHidden();
+    await toggle.click();
+    await expect(page.getByTestId('layer-toggle-imagery')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: /^Layers/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
   test('is where a first visit to / lands, and has no axe violations', async ({ page }) => {
     await page.addInitScript(() => localStorage.removeItem('country-map:start-view'));
     await page.goto('/');

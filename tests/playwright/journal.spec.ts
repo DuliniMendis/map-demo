@@ -30,6 +30,15 @@ test.describe('journal diary', () => {
     await expect(shelf.locator('.shelf-book')).toHaveCount(5);
     await expect(shelf).toContainText('8 entries');
     await shelf.getByTestId('journal-open-thomas-1839').click();
+
+    // The introduction comes first: who the author was and what the journal is.
+    const intro = page.getByTestId('journal-intro');
+    await expect(intro.getByRole('heading', { name: 'William Thomas' })).toBeVisible();
+    await expect(intro).toContainText('1793–1867');
+    await expect(intro).toContainText('The Port Phillip Aboriginal Protectorate had been set up');
+    await expect(intro).toContainText('In Thomas’s own hand');
+    await expect(page).not.toHaveURL(/[?&]j=/);
+    await page.getByTestId('intro-start').click();
     await expect(page.getByTestId('diary-page').getByRole('heading', { level: 3 })).toHaveText(
       'Friday 4 January 1839',
     );
@@ -116,9 +125,11 @@ test.describe('journal diary', () => {
         .evaluate((el) => el.getAnimations().every((a) => a.playState === 'running'));
     expect(await running('.scene-sun')).toBe(true);
     const toggle = diary.getByTestId('diary-scene-toggle');
-    await expect(toggle).toHaveText('Pause the animation');
+    await expect(toggle).toHaveAccessibleName('Pause the animation');
     await toggle.click();
-    await expect(toggle).toHaveText('Play the animation');
+    await expect(toggle).toHaveAccessibleName('Play the animation');
+    // The picture carries no caption; what the pictures are is said in the introduction.
+    await expect(diary.locator('.diary-figure figcaption')).toHaveCount(0);
     expect(await running('.scene-sun')).toBe(false);
 
     // A ship in a gale: she rocks on the swell, and stops with the same button.
@@ -158,6 +169,10 @@ test.describe('journal diary', () => {
     const open = page.getByTestId('journal-open-thomas-letters-1839');
     await expect(open).toContainText('5 letters');
     await open.click();
+    await expect(page.getByTestId('journal-intro')).toContainText(
+      'A letterbook is the writer’s own record',
+    );
+    await page.getByTestId('intro-start').click();
 
     const diary = page.getByTestId('diary-page');
     await expect(diary.getByRole('heading', { level: 3 })).toHaveText('Sunday 8 September 1839');
@@ -185,7 +200,7 @@ test.describe('journal diary', () => {
     );
   });
 
-  test('the shelf filters by author and by type', async ({ page }) => {
+  test('the shelf filters by author', async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem('country-map:journal-notice-accepted', '1'),
     );
@@ -199,20 +214,14 @@ test.describe('journal diary', () => {
     await page.getByTestId('shelf-author-mccrae').click();
     await expect(books).toHaveCount(1);
     await expect(books).toContainText('Our Voyage 1840');
+    await expect(page.getByTestId('shelf-author-mccrae')).toHaveAttribute('aria-pressed', 'true');
 
-    await page.getByTestId('shelf-author-all').click();
-    await page.getByTestId('shelf-kind-letters').click();
+    await page.getByTestId('shelf-author-thomas').click();
     await expect(books).toHaveCount(2);
-    await expect(page.getByTestId('shelf-kind-letters')).toHaveAttribute('aria-pressed', 'true');
-    // The author counts follow the type filter.
-    await expect(page.getByTestId('shelf-author-thomas')).toHaveText('William Thomas 1');
-    await expect(page.getByTestId('shelf-author-mccrae')).toHaveText('Georgiana McCrae 0');
-
-    await page.getByTestId('shelf-author-mccrae').click();
-    await expect(books).toHaveCount(0);
-    await expect(page.getByTestId('shelf-empty')).toBeVisible();
-    await page.getByTestId('shelf-empty').getByRole('button').click();
+    await page.getByTestId('shelf-author-all').click();
     await expect(books).toHaveCount(5);
+    // There is no journals-or-letters filter.
+    await expect(shelf.getByRole('group', { name: 'Type' })).toHaveCount(0);
   });
 
   test('a journal from another library opens with its own page image and credit', async ({
@@ -231,6 +240,15 @@ test.describe('journal diary', () => {
       'Wednesday 10 March – Saturday 20 March 1841',
     );
     await expect(diary.getByTestId('diary-text')).toContainText('Called at Jolimont');
+
+    // Reading view runs each paragraph on; the manuscript's line breaks are a click away.
+    const text = diary.getByTestId('diary-text');
+    await expect(text).toContainText(
+      'took up our abode in "Argyle" — & went to the Union Bank to verify my signature',
+    );
+    await page.getByTestId('diary-lines-toggle').click();
+    await expect(text).toHaveAttribute('data-lines', 'manuscript');
+    await expect(text).toContainText('& went to the\nUnion Bank', { useInnerText: true });
     await expect(diary.getByTestId('page-image')).toHaveAttribute(
       'src',
       /rosetta\.slv\.vic\.gov\.au/,
@@ -250,15 +268,12 @@ test.describe('journal diary', () => {
     await page.goto('/?v=interactive');
     await waitForMapIdle(page);
     await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
-    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(1);
+    await expect(page.getByTestId('journal-pin-jolimont-1841')).toHaveCount(1);
 
-    await page.getByTestId('shelf-kind-journal').click();
-    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(0);
-    await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
-
-    await page.getByTestId('shelf-kind-letters').click();
+    await page.getByTestId('shelf-author-mccrae').click();
     await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(0);
-    await expect(page.getByTestId('journal-pin-arthurs-seat-1839')).toHaveCount(1);
+    await expect(page.getByTestId('journal-pin-jolimont-1841')).toHaveCount(1);
+    await page.getByTestId('shelf-author-all').click();
 
     // The same author choice is on the map's Layers panel and stays in step with the shelf.
     const author = page.getByTestId('layer-journal-author');
@@ -268,7 +283,7 @@ test.describe('journal diary', () => {
     await expect(page.getByTestId('journal-pin-sydney-cove-1791')).toHaveCount(0);
 
     // Pins carry their author's colour and portrait.
-    const pin = page.getByTestId('journal-pin-yarra-banks-1839');
+    const pin = page.getByTestId('journal-pin-yarra-camp-1839');
     await expect(pin).toHaveAttribute('data-writer', 'thomas');
     await expect(pin.locator('img')).toHaveAttribute('src', /images\/authors\/thomas\.webp$/);
     await expect(pin.getByRole('button')).toHaveAccessibleName(/By William Thomas\.$/);
@@ -279,9 +294,29 @@ test.describe('journal diary', () => {
     await expect(page.getByTestId('journal-pin-sydney-cove-1791')).toHaveCount(1);
 
     // Opening a journal the filter hides still shows that journal's pins.
-    await page.getByTestId('shelf-kind-all').click();
     await page.getByTestId('journal-open-thomas-1839').click();
+    await page.getByTestId('intro-start').click();
     await expect(page.getByTestId('journal-pin-yarra-camp-1839')).toHaveCount(1);
+  });
+
+  test('About returns to the introduction, which then offers to continue', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('country-map:journal-notice-accepted', '1'),
+    );
+    await page.goto('/?v=reader&j=mccrae-1841-04-06');
+    await page.getByTestId('diary-about').click();
+    const intro = page.getByTestId('journal-intro');
+    await expect(intro.getByRole('heading', { name: 'Georgiana McCrae' })).toBeVisible();
+    await expect(intro.getByRole('img')).toHaveAttribute('src', /authors\/mccrae\.webp$/);
+    await expect(intro).toContainText('a fair copy she made in the 1880s');
+    await expect(page.getByTestId('intro-start')).toContainText('Continue at 6–9 Apr 1841');
+    await page.getByTestId('intro-start').click();
+    await expect(page).toHaveURL(/[?&]j=mccrae-1841-04-06(&|$)/);
+
+    // Back at the shelf from an introduction.
+    await page.getByTestId('diary-about').click();
+    await page.getByTestId('intro-back').click();
+    await expect(page.getByTestId('journal-shelf')).toBeVisible();
   });
 
   test('All journals goes back to the shelf, which remembers the place', async ({ page }) => {

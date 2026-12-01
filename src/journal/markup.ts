@@ -3,7 +3,7 @@ import { greatCircleKm } from '../map/controller/choreography';
 import type { JournalEntry, JournalPlace } from '../types/journal';
 import type { Nation } from '../types/nation';
 
-export { plainText, tokenise, type Token } from './tokens';
+export { plainText, reflow, tokenise, type Token } from './tokens';
 import { plainText } from './tokens';
 
 const DAY_MONTH = new Intl.DateTimeFormat('en-AU', {

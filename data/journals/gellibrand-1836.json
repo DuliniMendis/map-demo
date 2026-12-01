@@ -85,5 +85,11 @@
       "placeIds": ["phillip-island-1836"],
       "people": ["Mr Malcolm", "Mr Robinson", "Mr Mudie"]
     }
-  }
+  },
+  "about": [
+    "In 1835 John Batman, acting for a group of Van Diemen’s Land investors called the Port Phillip Association, claimed to have bought a great tract of land around Port Phillip from Kulin leaders. The government declared the purchase void. Settlers came anyway.",
+    "In January 1836 Gellibrand, a leading member of the Association, sailed from Van Diemen’s Land to see the country for himself, on a ship carrying sheep. This memorandum is his account of the trip.",
+    "The pages transcribed so far cover the gale that beat the ship back from Port Phillip Heads and the decision to land at Western Port instead."
+  ],
+  "manuscript": "A neat fair copy, probably a clerk’s, kept among the papers Charles La Trobe later gathered from early colonists. The pencil notes in the margins are by later hands."
 }

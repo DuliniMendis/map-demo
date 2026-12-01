@@ -58,7 +58,7 @@ export interface AppState {
   focusedPlaceId: string | null; // a place of the selected entry the reader asked to see
   journalPlaceFilter: string | null; // contents list narrowed to one place (marker click)
   showJournalLayer: boolean; // journal place markers on the map
-  /** Which authors' journals (and which kind) the shelf lists and the map pins. */
+  /** Which authors' journals the shelf lists and the map pins. */
   journalFilter: JournalFilter;
   setJournalFilter(f: Partial<JournalFilter>): void;
   /** Opens the journal at `id` (in the Interactive View unless the Reader View is showing). */

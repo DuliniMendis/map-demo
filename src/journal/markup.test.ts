@@ -9,6 +9,7 @@ import {
   plainText,
   searchEntries,
   tokenise,
+  reflow,
 } from './markup';
 import { pickVoice } from './sound';
 import { speechText } from './tokens';
@@ -84,23 +85,19 @@ describe('journal pins', () => {
     expect(farZoomPlaces(regions).size).toBeGreaterThan(0);
   });
 
-  it('the author and type filter decides which places get a pin', async () => {
+  it('the author filter decides which places get a pin', async () => {
     const { usedPlaces } = await import('./JournalLayer');
     const journal = built as JournalsFile;
     const ids = (f: Parameters<typeof usedPlaces>[1], open: string | null = null) =>
       usedPlaces(journal, f, open).map((u) => u.place.id);
-    expect(ids({ author: 'all', kind: 'all' })).toContain('yarra-camp-1839');
-    expect(ids({ author: 'thomas', kind: 'letters' })).toEqual([
-      'yarra-banks-1839',
-      'arthurs-seat-1839',
-    ]);
-    expect(ids({ author: 'mccrae', kind: 'all' })).toContain('jolimont-1841');
-    expect(ids({ author: 'mccrae', kind: 'all' })).not.toContain('yarra-camp-1839');
-    expect(ids({ author: 'all', kind: 'letters' })).toContain('sydney-cove-1791');
-    expect(ids({ author: 'thomas', kind: 'journal' })).not.toContain('arthurs-seat-1839');
-    expect(ids({ author: 'robinson', kind: 'all' })).toEqual([]);
+    expect(ids({ author: 'all' })).toContain('yarra-camp-1839');
+    expect(ids({ author: 'all' })).toContain('sydney-cove-1791');
+    expect(ids({ author: 'mccrae' })).toContain('jolimont-1841');
+    expect(ids({ author: 'mccrae' })).not.toContain('yarra-camp-1839');
+    expect(ids({ author: 'thomas' })).not.toContain('sydney-cove-1791');
+    expect(ids({ author: 'robinson' })).toEqual([]);
     // The journal lying open keeps its pins whatever the filter says.
-    expect(ids({ author: 'robinson', kind: 'all' }, 'thomas-letters-1839')).toEqual([
+    expect(ids({ author: 'robinson' }, 'thomas-letters-1839')).toEqual([
       'yarra-banks-1839',
       'arthurs-seat-1839',
     ]);
@@ -127,5 +124,29 @@ describe('reading aloud', () => {
     expect(pickVoice(voices)?.name).toBe('Daniel');
     expect(pickVoice(voices.slice(0, 2))?.name).toBe('Kate');
     expect(pickVoice(voices.slice(0, 1))).toBeNull();
+  });
+});
+
+describe('reflow', () => {
+  it('runs the lines of a paragraph on and closes up words broken at a line end', () => {
+    expect(
+      reflow('paid us a vi-\nsit, the 2 Boys threw the Boomer-\nring (here called Wonguim)'),
+    ).toBe('paid us a visit, the 2 Boys threw the Boomerring (here called Wonguim)');
+  });
+
+  it('keeps paragraphs, indented verse lines and markers', () => {
+    expect(
+      reflow(
+        'Sir\n\nI have the honor\nto acknowledge [del: the]\nyour letter\n\nUnless thou Lord\n    our Schemes are vain',
+      ),
+    ).toBe(
+      'Sir\n\nI have the honor to acknowledge [del: the] your letter\n\nUnless thou Lord\n    our Schemes are vain',
+    );
+    // A page break in mid-word is left for the reader to see.
+    expect(reflow('look formid-\n[pb: 13]\nable more so')).toBe(
+      'look formid- [pb: 13] able more so',
+    );
+    // A capital after a hyphen is a new word, not a broken one.
+    expect(reflow('the Sirius-\nShe was wrecked')).toBe('the Sirius- She was wrecked');
   });
 });

@@ -16,12 +16,13 @@ import {
   formatShortDate,
   nearestNation,
   plainText,
+  reflow,
   searchEntries,
   tokenise,
 } from './markup';
 import { SCENES } from './scenes';
 import { canReadAloud, playPageTurn, readAloud, type Reader } from './sound';
-import { KIND_LABELS, WRITERS, kindOf, matchesFilter, type JournalFilter } from './writers';
+import { WRITERS, matchesFilter, type JournalFilter } from './writers';
 import './journal.css';
 
 export const NOTICE_STORAGE_KEY = 'country-map:journal-notice-accepted';
@@ -236,24 +237,22 @@ function Illustration({ entry }: { entry: JournalEntry }) {
             {l.draw(`${uid}${i}`, src)}
           </svg>
         ))}
-      </div>
-      <figcaption>
-        {image.credit}
+        {/* No caption under the picture (what the pictures are is said once, in the journal's
+            introduction). Moving pictures keep a small pause button, shown on hover or focus. */}
         {scene && (
-          <>
-            {' '}
-            Movement added to follow the entry: {scene.story}.{' '}
-            <button
-              type="button"
-              className="diary-link"
-              onClick={() => setPlaying((p) => !p)}
-              data-testid={tid('diary-scene-toggle')}
-            >
-              {playing ? 'Pause' : 'Play'} the animation
-            </button>
-          </>
+          <button
+            type="button"
+            className="diary-figure__pause"
+            aria-label={playing ? 'Pause the animation' : 'Play the animation'}
+            title={playing ? 'Pause the animation' : 'Play the animation'}
+            aria-pressed={!playing}
+            onClick={() => setPlaying((p) => !p)}
+            data-testid={tid('diary-scene-toggle')}
+          >
+            <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+          </button>
         )}
-      </figcaption>
+      </div>
     </figure>
   );
 }
@@ -409,6 +408,8 @@ function LeftPage({ entry, revealed, onReveal }: LeftProps) {
   const writer = WRITERS[entry.writer];
   const tags = entry.sensitive ?? [];
   const hidden = !revealed && tags.some((t) => COLLAPSING_TAGS.includes(t));
+  // Reading view runs each paragraph on; the manuscript's own line breaks are one click away.
+  const [manuscriptLines, setManuscriptLines] = useState(false);
 
   // Announce the new page to screen readers and keyboard users once it has turned.
   useEffect(() => {
@@ -460,13 +461,35 @@ function LeftPage({ entry, revealed, onReveal }: LeftProps) {
           <blockquote className="diary-quote" cite={recordUrl}>
             <p className="diary-label">
               {entry.addressee
-                ? 'His own copy of the letter, as written'
+                ? 'A copy of the letter, as written'
                 : `As written by ${writer.name}`}{' '}
               (headed “{entry.dateAsWritten}”)
             </p>
-            <p className="diary-text" lang="en" data-testid={tid('diary-text')}>
-              <Transcription text={entry.text} />
+            <p
+              className="diary-text"
+              lang="en"
+              data-lines={manuscriptLines ? 'manuscript' : 'flow'}
+              data-testid={tid('diary-text')}
+            >
+              {(manuscriptLines ? entry.text : reflow(entry.text))
+                .split(/\n{2,}/)
+                .map((para, i) => (
+                  <span key={i} className="diary-para">
+                    <Transcription text={para} />
+                  </span>
+                ))}
             </p>
+            {live && (
+              <button
+                type="button"
+                className="diary-link diary-lines"
+                aria-pressed={manuscriptLines}
+                onClick={() => setManuscriptLines((v) => !v)}
+                data-testid="diary-lines-toggle"
+              >
+                {manuscriptLines ? 'Run the lines on' : 'Break lines as in the manuscript'}
+              </button>
+            )}
             {entry.marginNotes.length > 0 && (
               <aside className="diary-margin" aria-label="Notes in the margin">
                 <p className="diary-label">In the margin</p>
@@ -624,17 +647,13 @@ interface ShelfProps {
 function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
   const entries = useAppStore((s) => s.journal?.entries) ?? [];
   const filter = useAppStore((s) => s.journalFilter);
-  const { author, kind } = filter;
+  const { author } = filter;
   const { setJournalFilter } = useAppStore.getState();
   const setAuthor = (a: JournalFilter['author']) => setJournalFilter({ author: a });
-  const setKind = (k: JournalFilter['kind']) => setJournalFilter({ kind: k });
-  // Only authors and kinds that are on the shelf are offered, each with how many it would show.
+  // Only authors who are on the shelf are offered, each with how many books it would show.
   const authors = [...new Set(journals.map((j) => j.writer))];
-  const kinds = (['journal', 'letters'] as const).filter((k) =>
-    journals.some((j) => kindOf(j) === k),
-  );
-  const count = (a: JournalFilter['author'], k: JournalFilter['kind']) =>
-    journals.filter((j) => matchesFilter(j, { author: a, kind: k })).length;
+  const count = (a: JournalFilter['author']) =>
+    journals.filter((j) => matchesFilter(j, { author: a })).length;
   const shown = journals.filter((j) => matchesFilter(j, filter));
 
   return (
@@ -654,7 +673,7 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
             onClick={() => setAuthor('all')}
             data-testid="shelf-author-all"
           >
-            All authors <span className="shelf-filter__count">{count('all', kind)}</span>
+            All authors <span className="shelf-filter__count">{count('all')}</span>
           </button>
           {authors.map((a) => (
             <button
@@ -674,29 +693,7 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
               ) : (
                 <span className="shelf-filter__dot" style={{ background: WRITERS[a].color }} />
               )}
-              {WRITERS[a].name} <span className="shelf-filter__count">{count(a, kind)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="shelf-filter" role="group" aria-label="Type">
-          <span className="shelf-filter__label">Type</span>
-          <button
-            type="button"
-            aria-pressed={kind === 'all'}
-            onClick={() => setKind('all')}
-            data-testid="shelf-kind-all"
-          >
-            All <span className="shelf-filter__count">{count(author, 'all')}</span>
-          </button>
-          {kinds.map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-              data-testid={`shelf-kind-${k}`}
-            >
-              {KIND_LABELS[k]} <span className="shelf-filter__count">{count(author, k)}</span>
+              {WRITERS[a].name} <span className="shelf-filter__count">{count(a)}</span>
             </button>
           ))}
         </div>
@@ -706,15 +703,8 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
       </p>
       {shown.length === 0 && (
         <p className="shelf__more" data-testid="shelf-empty">
-          Nothing matches both filters.{' '}
-          <button
-            type="button"
-            className="shelf__reset"
-            onClick={() => {
-              setAuthor('all');
-              setKind('all');
-            }}
-          >
+          Nothing by this author yet.{' '}
+          <button type="button" className="shelf__reset" onClick={() => setAuthor('all')}>
             Show everything
           </button>
         </p>
@@ -791,6 +781,116 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
   );
 }
 
+interface IntroProps {
+  journal: JournalInfo;
+  /** The entry the reader left off at, if they have been in this journal already. */
+  resume: JournalEntry | null;
+  onStart: () => void;
+  onBack: () => void;
+}
+
+/**
+ * The opening spread of a journal: who wrote it, and what it is, before the first page. Readers
+ * arrive here from the shelf, and can come back to it from inside the journal.
+ */
+function Intro({ journal, resume, onStart, onBack }: IntroProps) {
+  const writer = WRITERS[journal.writer];
+  const spread = useMediaQuery(READER_SPREAD_QUERY);
+  const letters = journal.kind === 'letters';
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
+  return (
+    <>
+      <nav className="diary-nav" aria-label="Introduction">
+        <button
+          type="button"
+          className="cm-button cm-button--quiet"
+          onClick={onBack}
+          data-testid="intro-back"
+        >
+          <span aria-hidden="true">‹</span> All journals
+        </button>
+        <button type="button" className="cm-button" onClick={onStart} data-testid="intro-start">
+          {resume ? `Continue at ${formatShortDate(resume.date)}` : 'Start reading'}{' '}
+          <span aria-hidden="true">›</span>
+        </button>
+      </nav>
+      <div className="book" data-layout={spread ? 'spread' : 'single'}>
+        <div className="book__cover">
+          <div className="book__block" data-testid="journal-intro">
+            <div className="book__scroll">
+              <section className="book__page book__page--left intro" aria-labelledby="intro-author">
+                <p className="diary-label">The author</p>
+                {writer.portrait && (
+                  <img
+                    className="intro__face"
+                    src={`${import.meta.env.BASE_URL}${writer.portrait}`}
+                    alt={`Pencil sketch of ${writer.name}`}
+                    style={{ borderColor: writer.color }}
+                  />
+                )}
+                <h3 id="intro-author" ref={headingRef} tabIndex={-1} className="diary-page__date">
+                  {writer.name}
+                </h3>
+                <p className="intro__role">
+                  {writer.lifespan} · {writer.role}
+                </p>
+                {writer.bio.map((p, i) => (
+                  <p key={i} className="intro__text">
+                    {p}
+                  </p>
+                ))}
+              </section>
+              <section className="book__page book__page--right intro" aria-labelledby="intro-book">
+                <p className="diary-label">{letters ? 'These letters' : 'This journal'}</p>
+                <h3 id="intro-book" className="intro__title">
+                  {journal.title}
+                </h3>
+                {(journal.about ?? [journal.summary]).map((p, i) => (
+                  <p key={i} className="intro__text">
+                    {p}
+                  </p>
+                ))}
+                {journal.manuscript && (
+                  <p className="intro__text">
+                    <strong>The manuscript.</strong> {journal.manuscript}
+                  </p>
+                )}
+                <p className="diary-note">
+                  {journal.entryCount}{' '}
+                  {letters
+                    ? journal.entryCount === 1
+                      ? 'letter'
+                      : 'letters'
+                    : journal.entryCount === 1
+                      ? 'entry'
+                      : 'entries'}{' '}
+                  transcribed, from {journal.pageCount}
+                  {journal.imageCount ? ` of ${journal.imageCount}` : ''} pages.{' '}
+                  {journal.callNumber}.
+                </p>
+                <p className="diary-note">
+                  The words are the writer’s own, with the language and attitudes of the time. The
+                  transcription is a draft and has not yet been reviewed with Traditional Owners.
+                </p>
+                <p className="diary-note">
+                  The pencil pictures beside the entries are AI-generated: imagined scenes, some
+                  with a little movement added, not records of what was there.
+                </p>
+                <button type="button" className="cm-button intro__start" onClick={onStart}>
+                  {resume ? `Continue at ${formatShortDate(resume.date)}` : 'Start reading'}{' '}
+                  <span aria-hidden="true">›</span>
+                </button>
+              </section>
+            </div>
+            <div className="book__spine" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function Diary() {
   const journal = useAppStore((s) => s.journal);
   const selectedEntryId = useAppStore((s) => s.selectedEntryId);
@@ -849,16 +949,28 @@ export function Diary() {
     if (journal && selectedEntryId && !selected) showShelf();
   }, [journal, selectedEntryId, selected, showShelf]);
 
-  const openJournal = (j: JournalInfo) => {
-    const all = journal?.entries ?? [];
-    const target =
-      all.find((e) => e.id === lastRead[j.id]) ?? all.find((e) => e.journalId === j.id);
+  // The journal whose introduction is open (between the shelf and its first page).
+  const [introId, setIntroId] = useState<string | null>(null);
+  const intro = (!entry && journal?.journals.find((j) => j.id === introId)) || null;
+  const resumeEntry = (j: JournalInfo) =>
+    journal?.entries.find((e) => e.id === lastRead[j.id]) ?? null;
+  const startReading = (j: JournalInfo) => {
+    const target = resumeEntry(j) ?? journal?.entries.find((e) => e.journalId === j.id);
+    setIntroId(null);
     if (target) selectEntry(target.id);
   };
-  const backToShelf = () => {
+  const leaveEntry = () => {
     if (book && entry) setLastRead((r) => ({ ...r, [book.id]: entry.id }));
     setContentsOpen(false);
     showShelf();
+  };
+  const backToShelf = () => {
+    setIntroId(null);
+    leaveEntry();
+  };
+  const backToIntro = () => {
+    if (book) setIntroId(book.id);
+    leaveEntry();
   };
 
   // A marker click narrows the contents to that place and shows them.
@@ -900,6 +1012,16 @@ export function Diary() {
             data-testid="diary-shelf"
           >
             <span aria-hidden="true">‹</span> All journals
+          </button>
+        )}
+        {book && accepted && (
+          <button
+            type="button"
+            className="cm-button cm-button--quiet"
+            onClick={backToIntro}
+            data-testid="diary-about"
+          >
+            About
           </button>
         )}
         <div className="diary__heading">
@@ -952,7 +1074,21 @@ export function Diary() {
           Loading the journals…
         </p>
       ) : !entry || !shown ? (
-        <Shelf journals={journal.journals} lastRead={lastRead} onOpen={openJournal} />
+        intro ? (
+          <Intro
+            journal={intro}
+            resume={resumeEntry(intro)}
+            onStart={() => startReading(intro)}
+            onBack={() => setIntroId(null)}
+          />
+        ) : (
+          <Shelf
+            journals={journal.journals}
+            lastRead={lastRead}
+            // A journal already begun opens where the reader left it; a new one at its introduction.
+            onOpen={(j) => (resumeEntry(j) ? startReading(j) : setIntroId(j.id))}
+          />
+        )
       ) : (
         <>
           <nav className="diary-nav" aria-label="Journal entries">

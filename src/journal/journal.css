@@ -433,6 +433,43 @@
   }
 }
 
+/* ---- Introduction: the opening spread of a journal ---- */
+.intro__face {
+  display: block;
+  width: 128px;
+  height: 128px;
+  margin: 4px 0 12px;
+  border: 4px solid;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(60 40 20 / 30%);
+}
+.intro__role {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.intro__title {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.intro__text {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.intro__start {
+  margin-top: 14px;
+}
+.app[data-view='reader'] .intro__text {
+  font-size: clamp(16px, 1.3vw, 18.5px);
+}
+
 /* ---- The book ---- */
 .book {
   flex: 1;
@@ -730,6 +767,38 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+.diary-figure__pause {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(42 36 27 / 78%);
+  color: #fbf6ea;
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.diary-figure__frame:hover .diary-figure__pause,
+.diary-figure__pause:focus-visible,
+.diary-figure__frame[data-paused='true'] .diary-figure__pause {
+  opacity: 1;
+}
+.diary-figure__pause:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .diary-figure__pause {
+    opacity: 1;
+  }
 }
 .diary-figure__frame[data-paused='true'] .diary-scene * {
   animation-play-state: paused;
@@ -1090,8 +1159,31 @@
   font-family: var(--serif);
   font-size: 16px;
   line-height: 1.55;
-  /* Line breaks follow the manuscript. */
+  /* Paragraphs run on; blank lines (and, on request, the manuscript's line breaks) are kept. */
   white-space: pre-wrap;
+}
+.diary-para {
+  display: block;
+}
+.diary-para + .diary-para {
+  margin-top: 0.6em;
+}
+.diary-text[data-lines='flow'] .diary-pagebreak {
+  display: inline;
+  margin: 0 4px;
+}
+.diary-text[data-lines='flow'] .diary-pagebreak::before {
+  content: '[';
+}
+.diary-text[data-lines='flow'] .diary-pagebreak::after {
+  content: ']';
+}
+.diary-lines {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 .diary-text del {
   color: var(--muted);
