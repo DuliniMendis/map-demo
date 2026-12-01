@@ -40,10 +40,24 @@ export function zoomHintTarget(layer: LayerKey, on: boolean, zoom: number): numb
   return on && hint && zoom < hint.from ? hint.to : null;
 }
 
-const startOpen = () =>
-  typeof window === 'undefined' ||
-  typeof window.matchMedia !== 'function' ||
-  window.matchMedia('(min-width: 900px)').matches;
+/** `localStorage`: "open" when the visitor left the Layers panel open. */
+export const LAYERS_PANEL_KEY = 'country-map:layers-panel';
+
+/** The panel starts closed, so the map loads uncluttered; it reopens if the visitor left it open. */
+const startOpen = () => {
+  try {
+    return window.localStorage.getItem(LAYERS_PANEL_KEY) === 'open';
+  } catch {
+    return false;
+  }
+};
+const rememberOpen = (open: boolean) => {
+  try {
+    window.localStorage.setItem(LAYERS_PANEL_KEY, open ? 'open' : 'closed');
+  } catch {
+    // storage blocked: the choice lasts for this visit only
+  }
+};
 
 /** Where the slider rests while the default (fixed) light is on. */
 const SUN_SLIDER_IDLE = 12;
@@ -129,7 +143,10 @@ export function LayerControls({
         className="layer-controls__toggle"
         aria-expanded={open}
         aria-controls={bodyId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          rememberOpen(!open);
+          setOpen(!open);
+        }}
       >
         Layers <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>

@@ -13,6 +13,7 @@ the Passengers were unanimously of opinion that it would
 be for the interest of the Charterers to proceed at once
 to Western Port, land the Stock & drive the Sheep across
 to the settlement at Port Philip.
+
 The Captain then at the request of Mr Mudie made
 Western Port, and about 12 o'Clock the Vessel came to
 Anchor near Sandy Point. About One the Captain, Mr
@@ -24,6 +25,7 @@ the Sheep ready for disembarkation. In about 3 hours
 the boat returned & the parties stated that it was
 impossible to land sheep, as there was nothing but
 heath and Scrub, & no appearance of Water.
+
 A person of the name of Thom was on board the
 Vessel, for the purpose of acting as Pilot at Western Port
 and superintend the Shipment of the Bark, & who was

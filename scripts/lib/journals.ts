@@ -290,6 +290,10 @@ export interface JournalAnnotations {
   summary: string;
   /** Images in the library's digitised item, when known. */
   imageCount?: number;
+  /** Introduction shown before the first page: what this journal is, in a few paragraphs. */
+  about?: string[];
+  /** One or two sentences on whose handwriting the pages are in. */
+  manuscript?: string;
   /** Acknowledgement the holding library asks for; the Mitchell Library when absent. */
   credit?: string;
   /** Voice for scripts/journal-audio.ts: an ElevenLabs voice id and its name. */
@@ -386,6 +390,8 @@ export function assembleJournal(
     recordUrl: ann.recordUrl,
     ...(ann.imageCount ? { imageCount: ann.imageCount } : {}),
     ...(ann.kind === 'letters' ? { kind: 'letters' as const } : {}),
+    ...(ann.about?.length ? { about: ann.about } : {}),
+    ...(ann.manuscript ? { manuscript: ann.manuscript } : {}),
     pageCount: pages.length,
     entryCount: entries.length,
     firstDate: first.date.split('/')[0] ?? first.date,

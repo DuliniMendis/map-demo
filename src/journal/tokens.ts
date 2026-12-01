@@ -38,6 +38,30 @@ export function plainText(text: string): string {
     .trim();
 }
 
+/**
+ * The transcription keeps the manuscript's line breaks; for reading, each paragraph runs on. Lines
+ * are joined with a space, a word broken at a line end ("vi-" / "sit") is closed up, and a blank
+ * line still starts a new paragraph. An indented line (verse) keeps its own line.
+ */
+export function reflow(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((para) => {
+      let out = '';
+      for (const raw of para.split('\n')) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (!out) out = line;
+        else if (/^\s{2,}/.test(raw)) out += `\n${raw.trimEnd()}`;
+        else if (/[A-Za-z]-$/.test(out) && /^[a-z]/.test(line)) out = out.slice(0, -1) + line;
+        else out += ` ${line}`;
+      }
+      return out;
+    })
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 /** Abbreviations Thomas uses, spelled out so a voice can read them. */
 const SPOKEN: [RegExp, string][] = [
   [/&c\b\.?/g, 'et cetera'],

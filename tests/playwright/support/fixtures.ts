@@ -35,6 +35,10 @@ export const test = base.extend<Fixtures>({
           // Specs written for the map start there with the nations list open, not on the home
           // page; a spec that wants the home page goes to `/?v=home`.
           localStorage.setItem('country-map:start-view', 'map');
+          // The Layers panel starts closed for visitors; the specs drive its controls.
+          if (!localStorage.getItem('country-map:layers-panel')) {
+            localStorage.setItem('country-map:layers-panel', 'open');
+          }
           if (!localStorage.getItem('country-map:nations-panel')) {
             localStorage.setItem('country-map:nations-panel', 'open');
           }

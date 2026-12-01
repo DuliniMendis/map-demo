@@ -66,5 +66,10 @@
       "placeIds": ["yarra-banks-1839"],
       "people": ["G. A. Robinson"]
     }
-  }
+  },
+  "about": [
+    "A letterbook is the writer’s own record of the letters he sent: each one copied out before the original went off. This one runs from September to December 1839 and is mostly addressed to his superior, the Chief Protector, George Augustus Robinson.",
+    "By then Thomas had been given the Western Port district and had been working at Arthurs Seat. The first letters find him back on the Yarra and at odds with Robinson: over writing paper, over flour for the people camped on the river, and over a rebuke he wants put before the Governor."
+  ],
+  "manuscript": "In Thomas’s own hand. The numbers in the margin appear to be the numbers of Robinson’s letters he is answering."
 }

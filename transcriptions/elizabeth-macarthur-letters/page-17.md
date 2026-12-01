@@ -8,6 +8,7 @@ Image: https://files-collection.sl.nsw.gov.au/iiif/2/4636%2F463612517.jpg/full/f
 [letter: 1791-03-07 | Bridget Kingdon | Sydney Port Jackson N. S. Wales March the 7th 1791]
 Sydney Port Jackson N. S. Wales
 March the 7th 1791
+
 At length we have a prospect of communication once
 more with our friends by Letter. The Gorgon so long wish'd
 for and so long expected, is not yet arrived and by her

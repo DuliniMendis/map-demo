@@ -72,6 +72,10 @@ export interface JournalInfo {
   recordUrl: string;
   /** Images in the library's digitised item; `pageCount` of them are transcribed so far. */
   imageCount?: number;
+  /** Introduction shown before the first page: what this journal is, in a few paragraphs. */
+  about?: string[];
+  /** Whose handwriting the pages are in. */
+  manuscript?: string;
   /** 'letters' for a letterbook (each entry is a letter); a journal when absent. */
   kind?: 'letters';
   pageCount: number;

@@ -31,6 +31,7 @@ us who are sent for the purpose of
 civilizing them the honor'd Instru-
 ments, Unless thou Lord conduct the Plan
     our Labouring Schemes are vain
+
 Three of these had (the eldest) one of
 their front teeth knocked out ✓, I felt
 some anxiety to know how and for
