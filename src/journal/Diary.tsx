@@ -4,7 +4,7 @@
 // marker) flies the map to where it took place (JournalLayer.tsx).
 // Brief: docs/workstreams/WS10-journal-diary.md.
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { ViewSwitch } from '../home/ViewSwitch';
 import { useAppStore } from '../store/useAppStore';
 import { COLLAPSING_TAGS } from '../types/journal';
@@ -666,14 +666,26 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
       </p>
       <div className="shelf__filters" role="search" aria-label="Filter the journals">
         <div className="shelf-filter" role="group" aria-label="Author">
-          <span className="shelf-filter__label">Author</span>
           <button
             type="button"
             aria-pressed={author === 'all'}
             onClick={() => setAuthor('all')}
             data-testid="shelf-author-all"
           >
-            All authors <span className="shelf-filter__count">{count('all')}</span>
+            <span className="shelf-filter__face" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+                <path
+                  d="M5 4h3v16H5zM10 4h3v16h-3zM15.5 5.2l2.9-.8 3.6 14.4-2.9.8z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span>
+              All authors <span className="shelf-filter__count">{count('all')}</span>
+            </span>
           </button>
           {authors.map((a) => (
             <button
@@ -688,12 +700,18 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
                   className="shelf-filter__face"
                   src={`${import.meta.env.BASE_URL}${WRITERS[a].portrait}`}
                   alt=""
-                  style={{ borderColor: WRITERS[a].color }}
                 />
               ) : (
-                <span className="shelf-filter__dot" style={{ background: WRITERS[a].color }} />
+                <span className="shelf-filter__face" aria-hidden="true">
+                  {WRITERS[a].name
+                    .split(' ')
+                    .map((w) => w[0])
+                    .join('')}
+                </span>
               )}
-              {WRITERS[a].name} <span className="shelf-filter__count">{count(a)}</span>
+              <span>
+                {WRITERS[a].name} <span className="shelf-filter__count">{count(a)}</span>
+              </span>
             </button>
           ))}
         </div>
@@ -719,11 +737,17 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
               <button
                 type="button"
                 className="shelf-book"
-                style={{ '--author': writer.color } as CSSProperties}
                 onClick={() => onOpen(j)}
                 data-testid={`journal-open-${j.id}`}
               >
                 <span className="shelf-book__cover" aria-hidden="true">
+                  {writer.portrait && (
+                    <img
+                      className="shelf-book__face"
+                      src={`${import.meta.env.BASE_URL}${writer.portrait}`}
+                      alt=""
+                    />
+                  )}
                   <span className="shelf-book__label">
                     {writer.name.split(' ').at(-1)}
                     <br />
@@ -826,7 +850,6 @@ function Intro({ journal, resume, onStart, onBack }: IntroProps) {
                     className="intro__face"
                     src={`${import.meta.env.BASE_URL}${writer.portrait}`}
                     alt={`Pencil sketch of ${writer.name}`}
-                    style={{ borderColor: writer.color }}
                   />
                 )}
                 <h3 id="intro-author" ref={headingRef} tabIndex={-1} className="diary-page__date">

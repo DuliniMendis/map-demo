@@ -57,6 +57,9 @@ export function markerLabel(place: JournalPlace, count: number): string {
   return `Journal place: ${place.nameAsWritten}${today}. ${count} ${count === 1 ? 'entry' : 'entries'}.`;
 }
 
+/** The place whose pin was just clicked: the camera centres on it at the zoom the visitor is at. */
+let clickedPlaceId: string | null = null;
+
 function onMarkerClick(placeId: string) {
   const s = useAppStore.getState();
   const entries = s.journal?.entries ?? [];
@@ -66,6 +69,7 @@ function onMarkerClick(placeId: string) {
     ? current
     : entries.find((e) => e.placeIds.includes(placeId));
   if (!target) return;
+  clickedPlaceId = placeId;
   s.selectEntry(target.id);
   s.focusPlace(placeId);
   s.setJournalPlaceFilter(placeId);
@@ -107,7 +111,6 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
       el.dataset.testid = `journal-pin-${place.id}`;
       el.dataset.placeId = place.id;
       el.dataset.writer = writer;
-      el.style.setProperty('--pin', author.color);
       if (!kept.has(place.id)) el.classList.add('journal-pin--near-only');
       const button = document.createElement('button');
       button.type = 'button';
@@ -174,8 +177,17 @@ export function JournalLayer({ map, controller }: JournalLayerProps) {
     const place = journal?.places.find((p) => p.id === targetId);
     if (!map || !controller || !place) return;
     let cancelled = false;
+    // A pin clicked on the map keeps the zoom; turning a page flies to the place.
+    const keepZoom = clickedPlaceId === place.id;
+    clickedPlaceId = null;
     const fly = () => {
       if (cancelled) return;
+      if (keepZoom) {
+        controller
+          .panToPoint(place.id, { lng: place.lngLat[0], lat: place.lngLat[1] })
+          .catch(() => undefined);
+        return;
+      }
       controller
         .flyToPoint(place.id, {
           lng: place.lngLat[0],

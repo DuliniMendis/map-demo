@@ -355,18 +355,31 @@ test.describe('journal diary', () => {
     await expect(page.getByTestId('diary-page').getByTestId('page-image').first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`[?&]j=${ENTRY}(&|$)`));
 
-    // Map View: the map alone; the nations list is a button away.
-    await page.getByTestId('view-map').click();
-    await expect(page.getByTestId('diary')).toHaveCount(0);
+    // Interactive View with the journal slid away: the map alone.
+    await page.getByTestId('view-interactive').click();
+    await page.getByTestId('journal-toggle').click();
+    await expect(page.getByTestId('diary')).toBeHidden();
     await expect(page.getByTestId('map-canvas')).toBeVisible();
-    await expect(page.getByTestId('side-panel')).toBeVisible();
-    await expect(page).not.toHaveURL(/[?&]j=/);
-    await page.getByTestId('nations-toggle').click();
-    await expect(page.getByTestId('side-panel')).toHaveCount(0);
 
-    // A journal pin on the map opens the journal beside it.
+    // A journal pin on the map brings the journal back beside it.
     await page.getByTestId('journal-pin-yarra-camp-1839').getByRole('button').click();
     await expect(page.getByTestId('diary-page')).toBeVisible();
     await expect(page).toHaveURL(/[?&]v=interactive(&|$)/);
+
+    // A pin for another place: the camera centres on it without changing the zoom.
+    await waitForMapIdle(page);
+    await page.evaluate(() => window.__map!.jumpTo({ zoom: 11 }));
+    await waitForMapIdle(page);
+    // (Pins this close together overlap, so the click is sent straight to the button.)
+    await page
+      .getByTestId('journal-pin-yarra-banks-1839')
+      .getByRole('button')
+      .dispatchEvent('click');
+    await expect(page.getByTestId('journal-pin-yarra-banks-1839')).toHaveAttribute(
+      'data-target',
+      'true',
+    );
+    await waitForMapIdle(page);
+    expect((await getCamera(page)).zoom).toBeCloseTo(11, 1);
   });
 });

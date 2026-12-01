@@ -6,9 +6,10 @@ export const VIEW_LABELS: Record<AppView, string> = {
   map: 'Map',
   interactive: 'Interactive',
 };
-const ORDER: readonly AppView[] = ['home', 'reader', 'map', 'interactive'];
+/** The map-only view has no button: closing the journal in the Interactive View gives the same. */
+const ORDER: readonly AppView[] = ['home', 'reader', 'interactive'];
 
-/** Home and the three views as one row of buttons; the current view is pressed. */
+/** Home and the two views as one row of buttons; the current view is pressed. */
 export function ViewSwitch({ className }: { className?: string }) {
   const view = useAppStore((s) => s.view);
   const setView = useAppStore((s) => s.setView);

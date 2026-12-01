@@ -48,6 +48,8 @@ interface FlightEventData {
 
 /** A step that ended this much before its duration was interrupted, not finished. */
 const FINISH_SLACK_MS = 25;
+/** A pan to a clicked journal pin: short, since the camera only slides across the view. */
+const PAN_DURATION_MS = 700;
 
 /** "At the overview": `flyToNation(n, null)` plans from the overview only when the camera really is there. */
 const NEAR_OVERVIEW_ZOOM = OVERVIEW_POSE.zoom + 1;
@@ -109,6 +111,27 @@ export class MapController {
       viewport: this.viewport(),
     });
     await this.runSteps(token, `place:${key}`, steps);
+    if (token !== this.flightId) return;
+    this.setState('idle');
+  }
+
+  /**
+   * WS10: centre on a point without changing the zoom, pitch or bearing (a journal pin clicked on
+   * the map: the visitor chose this view, so it is kept).
+   */
+  async panToPoint(key: string, point: { lng: number; lat: number }): Promise<void> {
+    const token = this.beginFlight();
+    const pose = this.currentPose();
+    await this.runSteps(token, `place:${key}`, [
+      {
+        type: 'easeTo',
+        center: [point.lng, point.lat],
+        zoom: pose.zoom,
+        pitch: pose.pitch,
+        bearing: pose.bearing,
+        duration: this.opts.reducedMotion() ? 0 : PAN_DURATION_MS,
+      },
+    ]);
     if (token !== this.flightId) return;
     this.setState('idle');
   }

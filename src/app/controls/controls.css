@@ -33,8 +33,8 @@
   color: var(--hover-fg);
 }
 .tilt-control button[aria-pressed='true'] {
-  background: var(--flag-black);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .tilt-control button:disabled {
   cursor: default;
@@ -42,7 +42,7 @@
 }
 
 /* With Vision, sound and 2D/3D in the top row, the long About label only fits on wider maps. */
-@media (min-width: 900px) and (max-width: 1099.98px) {
+@media (min-width: 900px) and (max-width: 1279.98px) {
   .app__top-left .hide-narrow {
     display: none;
   }

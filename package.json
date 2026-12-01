@@ -32,6 +32,7 @@
     "lhci": "pnpm build && lhci autorun && rm -rf .lighthouseci"
   },
   "dependencies": {
+    "@fontsource/im-fell-english": "^5.3.0",
     "@tanstack/react-virtual": "^3.14.26",
     "maplibre-contour": "0.1.1",
     "maplibre-gl": "^6.17.0",

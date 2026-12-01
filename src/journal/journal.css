@@ -1,5 +1,6 @@
 /* WS10 — the diary (a leather-bound journal in the side column) and journal pins (map).
-   Colour tokens come from src/index.css. */
+   Colour tokens come from src/index.css. The chrome around the book is the app's light theme in
+   sans-serif; the cream paper and the serif are kept for the pages and the manuscript's own words. */
 
 /* Interactive View: the open book needs more room than the nations list; two pages from 1200 px. */
 @media (min-width: 900px) {
@@ -37,7 +38,6 @@
   border: 0;
 }
 .app[data-view='reader'] .book,
-.app[data-view='reader'] .shelf,
 .app[data-view='reader'] .diary__header,
 .app[data-view='reader'] .diary-nav {
   width: 100%;
@@ -51,19 +51,104 @@
   padding: clamp(18px, 2.4vw, 36px) clamp(20px, 3vw, 48px);
 }
 
+/* Interactive View: the journal slides away and back; the caret on its edge does it. The journal
+   keeps its size and is clipped, so its pages don't reflow on the way. */
+.app[data-view='interactive'] {
+  transition:
+    grid-template-columns 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.app[data-view='interactive'][data-side='closed'] .app__side {
+  visibility: hidden;
+  transition: visibility 0s 320ms;
+}
+.side-toggle {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 64px;
+  translate: 0 -50%;
+  border: solid var(--border-strong);
+  border-width: 1px 1px 1px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--bg);
+  color: var(--accent);
+  box-shadow: var(--overlay-shadow);
+  cursor: pointer;
+}
+.side-toggle:hover {
+  background: var(--hover-bg);
+  color: var(--hover-fg);
+}
+.side-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.side-toggle[aria-expanded='false'] svg {
+  rotate: 180deg;
+}
+@media (min-width: 900px) {
+  .app[data-view='interactive'][data-side='closed'] {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  .app[data-view='interactive'] .diary {
+    width: var(--side-width);
+  }
+}
+/* Narrow screens: the journal is the lower part of the screen, so it slides down and the caret
+   sits on its top edge. */
+@media (max-width: 899.98px) {
+  .app[data-view='interactive'][data-side='closed'] {
+    grid-template-rows: minmax(0, 1fr) 0px;
+  }
+  .app[data-view='interactive'] .diary {
+    height: var(--cm-sheet-peek);
+  }
+  .side-toggle {
+    top: auto;
+    bottom: 0;
+    left: 50%;
+    width: 64px;
+    height: 24px;
+    translate: -50% 0;
+    border-width: 1px 1px 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .side-toggle svg {
+    rotate: -90deg;
+  }
+  .side-toggle[aria-expanded='false'] svg {
+    rotate: 90deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-view='interactive'],
+  .app[data-view='interactive'] .app__side {
+    transition: none;
+  }
+}
+
 .diary {
   --paper: #fbf6ea;
   --paper-edge: #e4d9bf;
   --ink: #2a241b;
-  --leather: #5b2f1c;
+  --gutter: 16px;
+  --rail: 124px;
   --turn: 900ms;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   display: flex;
   flex-direction: column;
   height: 100%;
-  /* The desk the journal lies on. */
-  background: radial-gradient(120% 90% at 50% 0%, #3a2c20, #1d1610);
-  color: var(--ink);
+  position: relative;
+  background: var(--bg);
+  color: var(--fg);
+  container: diary / inline-size;
 }
 .diary :focus-visible {
   outline: 2px solid var(--focus);
@@ -76,32 +161,24 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 16px;
-  color: var(--paper);
-}
-.diary__header :focus-visible,
-.diary-nav :focus-visible {
-  outline-color: var(--flag-yellow);
 }
 .diary__title {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.2;
 }
 .diary__subtitle {
   margin: 2px 0 0;
+  color: var(--muted);
   font-size: 13px;
-  opacity: 0.75;
 }
 .diary__header .cm-button,
 .diary-nav .cm-button {
   padding: 0 12px;
-  border-color: rgb(251 246 234 / 45%);
-  color: var(--paper);
 }
 .diary-nav {
-  padding-top: 0;
+  padding-top: 12px;
 }
 .diary-nav .cm-button:disabled {
   opacity: 0.35;
@@ -123,7 +200,6 @@
 }
 .diary > .diary-note {
   padding: 0 16px;
-  color: var(--paper);
 }
 
 .diary-label {
@@ -158,14 +234,15 @@
   text-underline-offset: 2px;
 }
 
-/* ---- First-use notice and contents: loose sheets lying on the desk ---- */
+/* ---- First-use notice and contents ---- */
 .diary-notice,
 .diary-contents {
   margin: 4px 16px 12px;
   padding: 16px;
   border-radius: var(--radius-sm);
-  background: var(--paper);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  box-shadow: 0 4px 14px rgb(20 16 10 / 8%);
 }
 .diary-notice {
   border-left: 4px solid var(--accent);
@@ -173,7 +250,6 @@
 }
 .diary-notice h3 {
   margin: 0 0 8px;
-  font-family: var(--serif);
   font-size: 1.1rem;
 }
 .diary-notice p {
@@ -237,88 +313,127 @@
   flex: 1;
   min-width: 0;
 }
+/* The shelf's heading is large and plain: no band behind it, the size does the work. */
+.diary__header {
+  padding-block: 22px 10px;
+}
+.diary:has(.shelf) .diary__title {
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  letter-spacing: -0.01em;
+}
+.diary:has(.shelf) .diary__subtitle {
+  margin-top: 4px;
+  font-size: 14.5px;
+}
 .shelf {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  padding: 4px 16px 20px;
+  padding: 0 var(--gutter) 20px;
   overflow-y: auto;
-  color: var(--paper);
 }
-.shelf__intro,
+.shelf > * {
+  flex: none;
+}
+/* The closing notes keep to the bottom of the panel when the list is short. */
+.shelf__list + .shelf__more {
+  margin-top: auto;
+}
+/* On the shelf the heading shares the list's gutters (in the Reader View both keep to the middle
+   of the screen), so the author rail can sit against the left edge beside them. */
+.diary .diary__header:has(~ .shelf) {
+  max-width: none;
+  padding-inline: var(--gutter);
+}
+.app[data-view='reader'] .diary {
+  --gutter: max(16px, (100vw - 1320px) / 2 + 16px);
+}
+.shelf__intro {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
 .shelf__more {
   margin: 0 0 14px;
+  color: var(--muted);
   font-size: 14px;
-  opacity: 0.8;
 }
 .shelf__filters {
   display: grid;
   gap: 8px;
   margin-bottom: 14px;
 }
+/* The author filter: a row of portraits, each with the author's name under it. */
 .shelf-filter {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  justify-content: center;
   gap: 6px;
 }
-.shelf-filter__label {
-  min-width: 3.6rem;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
+.shelf-filter button {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  width: 104px;
+  padding: 10px 6px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
 }
-.shelf-filter button,
+.shelf-filter button:hover {
+  background: var(--bg-hover);
+}
+/* Selected: a bold dark ring round the portrait; the others have a thin light one. */
+.shelf-filter button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.shelf-filter button[aria-pressed='true'] .shelf-filter__face {
+  border: 4px solid var(--accent);
+}
+.shelf-filter button:focus-visible,
+.shelf__reset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.shelf-filter__face {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(20 16 10 / 16%);
+}
+.shelf-filter__count {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
 .shelf__reset {
   all: unset;
   box-sizing: border-box;
   padding: 4px 12px;
-  border: 1px solid rgb(251 246 234 / 40%);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
+  background: var(--bg-raised);
   cursor: pointer;
   font-size: 13.5px;
 }
-.shelf-filter button:hover,
 .shelf__reset:hover {
   background: var(--hover-bg);
   color: var(--hover-fg);
-}
-.shelf-filter button[aria-pressed='true'] {
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-}
-.shelf-filter button:focus-visible,
-.shelf__reset:focus-visible {
-  outline: 2px solid var(--flag-yellow);
-  outline-offset: 2px;
-}
-.shelf-filter button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.shelf-filter__face,
-.shelf-filter__dot {
-  width: 24px;
-  height: 24px;
-  margin: -2px 0 -2px -6px;
-  border: 2px solid;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--paper);
-}
-.shelf-filter__dot {
-  width: 12px;
-  height: 12px;
-  margin-left: 0;
-  border: 0;
-}
-.shelf-filter__count {
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
 }
 .shelf__list {
   display: grid;
@@ -326,6 +441,63 @@
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
+}
+/* With room to spare (desktop), the author filter is a dark rail down the left edge of the panel,
+   from top to bottom, with the heading and the list to its right. */
+@container diary (min-width: 640px) {
+  /* The rail itself: leather from the top of the panel to the bottom. */
+  .diary .diary__header:has(~ .shelf)::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    background: var(--leather);
+  }
+  /* The portraits sit on it beside the list, the first one level with the first journal, and stay
+     in view while the list scrolls. */
+  .shelf__filters {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    width: var(--rail);
+    /* No height of its own, so the list starts level with the first portrait. */
+    height: 0;
+    margin: -10px 0 10px calc(-1 * var(--pad));
+    padding: 0 8px;
+    color: var(--paper);
+  }
+  .shelf-filter {
+    flex-direction: column;
+    align-items: center;
+  }
+  /* On the leather the rings are faint cream. The selected author is a light tab that runs to the
+     rail's right edge and joins the list beside it. */
+  .shelf-filter button {
+    width: 100%;
+  }
+  .shelf-filter button[aria-pressed='true'] {
+    width: calc(100% + 8px);
+    margin-right: -8px;
+    border-radius: var(--radius) 0 0 var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .shelf-filter button:hover {
+    background: rgb(251 246 234 / 12%);
+  }
+  .shelf-filter__face {
+    border-color: rgb(251 246 234 / 35%);
+  }
+  .shelf-filter__count {
+    color: inherit;
+    opacity: 0.75;
+  }
+  /* The heading and the list keep clear of the rail. */
+  .diary .diary__header:has(~ .shelf),
+  .shelf {
+    --pad: max(var(--gutter), var(--rail) + 20px);
+    padding-left: var(--pad);
+  }
 }
 .shelf-book {
   all: unset;
@@ -335,25 +507,28 @@
   align-items: center;
   width: 100%;
   padding: 16px;
-  border: 1px solid rgb(251 246 234 / 16%);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgb(251 246 234 / 6%);
+  background: var(--bg-raised);
   cursor: pointer;
   transition: background-color 160ms ease;
 }
 .shelf-book:hover,
 .shelf-book:focus-visible {
-  background: rgb(251 246 234 / 13%);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 .shelf-book:focus-visible {
-  outline: 2px solid var(--flag-yellow);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .shelf-book__cover {
   position: relative;
   flex: none;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
   width: 104px;
   height: 142px;
   border-radius: 3px 7px 7px 3px;
@@ -369,7 +544,7 @@
     inset 0 0 0 1px #2e160c,
     3px 0 0 #e9dfc8,
     4px 1px 0 #b9ad92,
-    0 8px 18px rgb(0 0 0 / 55%);
+    0 6px 14px rgb(20 16 10 / 28%);
   transition:
     transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 220ms ease;
@@ -388,17 +563,25 @@
     inset 0 0 0 1px #2e160c,
     3px 0 0 #e9dfc8,
     4px 1px 0 #b9ad92,
-    0 16px 24px rgb(0 0 0 / 60%);
+    0 14px 22px rgb(20 16 10 / 30%);
+}
+/* The author's portrait on the cover tells the books apart. */
+.shelf-book__face {
+  width: 50px;
+  height: 50px;
+  margin-left: 8px;
+  border: 2px solid #b89b5e;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--paper);
 }
 .shelf-book__label {
   margin-left: 8px;
-  padding: 6px 8px;
+  padding: 4px 7px;
   border: 1px solid #b89b5e;
-  border-top: 4px solid var(--author, #b89b5e);
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -410,12 +593,12 @@
 }
 .shelf-book__writer,
 .shelf-book__facts {
+  color: var(--muted);
   font-size: 12.5px;
-  opacity: 0.75;
 }
 .shelf-book__title {
-  font-family: var(--serif);
   font-size: 1.2rem;
+  font-weight: 600;
   line-height: 1.2;
 }
 .shelf-book__summary {
@@ -423,7 +606,7 @@
 }
 .shelf-book__open {
   margin-top: 4px;
-  color: var(--flag-yellow);
+  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
 }
@@ -439,7 +622,7 @@
   width: 128px;
   height: 128px;
   margin: 4px 0 12px;
-  border: 4px solid;
+  border: 4px solid var(--leather);
   border-radius: 50%;
   object-fit: cover;
   background: var(--paper);
@@ -452,14 +635,12 @@
 }
 .intro__title {
   margin: 0 0 10px;
-  font-family: var(--serif);
   font-size: 1.3rem;
   line-height: 1.2;
   text-wrap: balance;
 }
 .intro__text {
   margin: 0 0 10px;
-  font-family: var(--serif);
   font-size: 16px;
   line-height: 1.55;
 }
@@ -489,7 +670,7 @@
   box-shadow:
     inset 0 0 0 1px #2e160c,
     inset 0 -10px 14px rgb(0 0 0 / 35%),
-    0 12px 26px rgb(0 0 0 / 55%);
+    0 10px 22px rgb(20 16 10 / 22%);
   perspective: 2600px;
 }
 .book__cover::before {
@@ -523,6 +704,7 @@
 .book__page {
   padding: 18px 20px 22px;
   background: var(--paper);
+  color: var(--ink);
 }
 .book[data-layout='spread'] .book__scroll {
   display: grid;
@@ -637,7 +819,6 @@
 }
 .diary-page__date {
   margin: 2px 0 8px;
-  font-family: var(--serif);
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.15;
@@ -1331,7 +1512,7 @@
   width: 46px;
   height: 46px;
   /* Each author has a colour (writers.ts sets --pin on the pin). */
-  border: 4px solid var(--pin, #5b2f1c);
+  border: 4px solid var(--leather);
   border-radius: 50%;
   background: #fff8e1;
   color: #3a1d10;
@@ -1390,7 +1571,7 @@
   height: 22px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: var(--pin, #5b2f1c);
+  background: var(--leather);
   color: #fff;
 }
 .journal-pin__badge svg {
@@ -1400,7 +1581,7 @@
 .journal-pin[data-active='true'] .journal-pin__button {
   box-shadow:
     0 0 0 3px #fff,
-    0 0 0 6px var(--pin, #5b2f1c),
+    0 0 0 6px var(--leather),
     0 4px 12px rgb(0 0 0 / 60%);
 }
 .journal-pin[data-target='true'] .journal-pin__button {

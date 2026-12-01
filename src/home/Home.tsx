@@ -4,7 +4,7 @@ import type { AppView } from '../store/useAppStore';
 import './home.css';
 
 export const PROJECT_NAME = 'Palimpsest';
-export const PROJECT_TAGLINE = 'Old ink; Older country';
+export const PROJECT_TAGLINE = 'Old ink, older country';
 
 type Choice = Exclude<AppView, 'home'>;
 
@@ -52,9 +52,10 @@ const VIEWS: { view: Choice; title: string; text: string; art: ReactNode }[] = [
     art: icon(BOOK),
   },
   {
+    // Opens the Interactive View with the journal slid away (see App).
     view: 'map',
     title: 'Map View',
-    text: 'The 3D map of Australia, full screen, marked with the places the journals mention and the nations and language groups of each Country.',
+    text: 'The 3D map of Australia, full screen, marked with the places the journals mention. The journal is one click away on the edge of the map.',
     art: icon(MAP),
   },
   {
@@ -68,26 +69,7 @@ const VIEWS: { view: Choice; title: string; text: string; art: ReactNode }[] = [
 export function Home({ onChoose }: { onChoose: (view: Choice) => void }) {
   return (
     <main className="home" data-testid="home">
-      <header className="home__hero">
-        <p className="home__kicker">
-          Journals of the Port Phillip Aboriginal Protectorate, from 1839
-        </p>
-        <h1 className="home__title" aria-label={`${PROJECT_NAME}: ${PROJECT_TAGLINE}`}>
-          <span className="home__ghost" aria-hidden="true">
-            Older country
-          </span>
-          <span aria-hidden="true">{PROJECT_NAME}</span>
-        </h1>
-        <p className="home__tagline" aria-hidden="true">
-          {PROJECT_TAGLINE}
-        </p>
-        <p className="home__lede">
-          A palimpsest is a page that has been written on, scraped back and written over, with the
-          older marks still showing through. These are the journals colonial officials kept at Port
-          Phillip, read against the far older Country they were written on.
-        </p>
-      </header>
-
+      {/* The page behind everything: it stays put while the content scrolls over it. */}
       <figure className="home__art">
         <img
           src={`${import.meta.env.BASE_URL}images/home/palimpsest.webp`}
@@ -95,39 +77,54 @@ export function Home({ onChoose }: { onChoose: (view: Choice) => void }) {
           width={1600}
           height={1066}
         />
-        <figcaption>Illustration, AI-generated. An imagined page, not a record.</figcaption>
       </figure>
 
-      <nav className="home__views" aria-label="Choose a view">
-        {VIEWS.map((v) => (
-          <button
-            key={v.view}
-            type="button"
-            className="home-view"
-            onClick={() => onChoose(v.view)}
-            data-testid={`home-${v.view}`}
-          >
-            <span className="home-view__art">{v.art}</span>
-            <strong className="home-view__title">{v.title}</strong>
-            <span className="home-view__text">{v.text}</span>
-            <span className="home-view__go">
-              Open <span aria-hidden="true">→</span>
-            </span>
-          </button>
-        ))}
-      </nav>
+      <div className="home__inner">
+        <header className="home__hero">
+          <h1 className="home__title" aria-label={`${PROJECT_NAME}: ${PROJECT_TAGLINE}`}>
+            <span aria-hidden="true">{PROJECT_NAME}</span>
+          </h1>
+          <p className="home__tagline" aria-hidden="true">
+            {PROJECT_TAGLINE}
+          </p>
+          <p className="home__lede">
+            A palimpsest is a page that has been written on, scraped back and written over, with the
+            older marks still showing through. These are the journals colonial officials kept at
+            Port Phillip, read against the far older Country they were written on.
+          </p>
+        </header>
 
-      <footer className="home__foot">
-        <p>
-          We acknowledge the Traditional Custodians of Country throughout Australia and their
-          continuing connection to land, waters, sky and culture, and pay our respects to Elders
-          past and present.
-        </p>
-        <p>
-          The journals use the language and attitudes of their time and name people who have died.
-          The transcriptions are a draft, not yet reviewed with Traditional Owners.
-        </p>
-      </footer>
+        <nav className="home__views" aria-label="Choose a view">
+          {VIEWS.map((v) => (
+            <button
+              key={v.view}
+              type="button"
+              className="home-view"
+              onClick={() => onChoose(v.view)}
+              data-testid={`home-${v.view}`}
+            >
+              <span className="home-view__art">{v.art}</span>
+              <strong className="home-view__title">{v.title}</strong>
+              <span className="home-view__text">{v.text}</span>
+              <span className="home-view__go">
+                Open <span aria-hidden="true">→</span>
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        <footer className="home__foot">
+          <p>
+            We acknowledge the Traditional Custodians of Country throughout Australia and their
+            continuing connection to land, waters, sky and culture, and pay our respects to Elders
+            past and present.
+          </p>
+          <p>
+            The journals use the language and attitudes of their time and name people who have died.
+            The transcriptions are a draft, not yet reviewed with Traditional Owners.
+          </p>
+        </footer>
+      </div>
     </main>
   );
 }
