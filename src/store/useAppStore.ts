@@ -49,7 +49,12 @@ export interface AppState {
   view: AppView;
   /** Map View: the nations list is showing beside the map (remembered between visits). */
   nationsPanelOpen: boolean;
+  /** Interactive View: the journal is showing beside the map (false: slid away, map only). */
+  journalPanelOpen: boolean;
   setView(v: AppView): void;
+  toggleJournalPanel(): void;
+  /** The home page's Map View: the Interactive View with the journal slid away. */
+  openMapOnly(): void;
   toggleNationsPanel(): void;
   // WS10 — Protector journals (docs/workstreams/WS10-journal-diary.md).
   journal: JournalsFile | null; // loaded once, after the nations
@@ -147,6 +152,7 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
       return {
         view,
         diaryOpen,
+        journalPanelOpen: true,
         // The journal views show one thing at a time; the map-only view drops the open entry.
         ...(diaryOpen ? { selectedId: null } : {}),
         ...(view === 'map' || view === 'home'
@@ -156,6 +162,12 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
         ...(s.tour.status !== 'off' && view !== 'map' ? { tour: { ...TOUR_OFF } } : {}),
       };
     }),
+  journalPanelOpen: true,
+  toggleJournalPanel: () => set((s) => ({ journalPanelOpen: !s.journalPanelOpen })),
+  openMapOnly: () => {
+    useAppStore.getState().setView('interactive');
+    set({ journalPanelOpen: false });
+  },
   toggleNationsPanel: () =>
     set((s) => {
       const nationsPanelOpen = !s.nationsPanelOpen;
@@ -181,6 +193,7 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
       selectedEntryId,
       view: s.view === 'reader' ? 'reader' : 'interactive',
       diaryOpen: true,
+      journalPanelOpen: true,
       focusedPlaceId: null,
       selectedId: null,
     })),
@@ -188,6 +201,7 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
     set((s) => ({
       view: s.view === 'reader' ? 'reader' : 'interactive',
       diaryOpen: true,
+      journalPanelOpen: true,
       selectedEntryId: null,
       focusedPlaceId: null,
       journalPlaceFilter: null,

@@ -8,9 +8,10 @@
     Arial,
     sans-serif;
   line-height: 1.45;
-  /* One light theme with the colours of the Aboriginal flag as accents: black for text and focus, red for
-     selection and active states, yellow for the pins, link underlines and hover highlights. Yellow is never
-     used for text (it is 1.6:1 on white). */
+  /* One light theme. The accent is the leather brown of the landing page and the journal's cover:
+     selection, active states, primary buttons, sliders and checkboxes. Yellow (the map pins) is for
+     link underlines and hover highlights, never for text (it is 1.6:1 on white). The landing page
+     (src/home/home.css) keeps its own dark browns. */
   color-scheme: light;
   --side-width: 360px;
 
@@ -18,21 +19,22 @@
   --flag-red: #e03c31; /* Pantone 179 C */
   --flag-yellow: #ffc72c; /* Pantone 123 C */
 
-  --bg: #fbfaf8;
+  --leather: #5b2f1c;
+
+  --bg: #faf9f7;
   --bg-raised: #ffffff;
   --bg-hover: #f2f0ec;
-  --fg: #141414;
-  --muted: #5f5a54; /* 6.6:1 on --bg */
-  --border: #e6e3de;
+  --fg: #1f1a17;
+  --muted: #655d57; /* 6.2:1 on --bg */
+  --border: #e7e3de;
   --border-strong: #cbc7c0;
 
-  --accent: var(
-    --flag-red
-  ); /* selected state, active borders, sliders and checkboxes (4:1 on white) */
+  --accent: var(--leather); /* 11:1 on white */
+  --on-accent: #fbf6ea;
   --accent-text: var(--fg); /* links are black text … */
   --link-underline: var(--flag-yellow); /* … with a yellow underline */
   --focus: var(--flag-black);
-  --selected-bg: rgb(224 60 49 / 8%);
+  --selected-bg: rgb(91 47 28 / 8%);
   --chip-bg: #f5f3ef;
   --hover-bg: var(--flag-yellow);
   --hover-fg: var(--flag-black);

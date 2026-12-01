@@ -49,8 +49,7 @@
 .app__top-left,
 .app__top-right,
 .app__bottom-right,
-.app__places,
-.app__banner {
+.app__places {
   position: absolute;
   z-index: 2;
 }
@@ -67,28 +66,6 @@
   left: var(--gap);
   width: min(340px, calc(100% - 2 * var(--gap)));
   z-index: 3;
-}
-/* The first-visit banner sits under the place search, or beside it when there's room. */
-.app__banner {
-  top: calc(var(--gap) + 100px);
-  left: var(--gap);
-  right: calc(var(--gap) + 200px);
-  pointer-events: none;
-}
-@media (min-width: 1300px) {
-  .app__banner {
-    top: calc(var(--gap) + 48px);
-    left: calc(2 * var(--gap) + 340px);
-  }
-}
-/* Narrower: the Country panel would cover it, and it carries its own disclaimer. */
-@media (max-width: 1299.98px) {
-  .app__main:has(.country-panel) .app__banner {
-    display: none;
-  }
-}
-.app__banner > * {
-  pointer-events: auto;
 }
 /* WS4's .cm-info-card is positioned already; on wide screens keep it clear of the attribution line. */
 @media (min-width: 900px) {
@@ -336,10 +313,10 @@
   font: inherit;
 }
 .layer-controls input[type='checkbox'] {
-  accent-color: var(--flag-red);
+  accent-color: var(--accent);
 }
 .layer-controls input[type='range'] {
-  accent-color: var(--flag-red);
+  accent-color: var(--accent);
 }
 /* A layer row, with its "Zoom in to see" hint on the right when the view can't show the layer. */
 .layer-controls__item {
@@ -636,10 +613,6 @@
   .hide-narrow {
     display: none;
   }
-  .app__banner {
-    right: var(--gap);
-    top: calc(var(--gap) + 52px);
-  }
 }
 
 /* ---- Globe (WS9) ---- */
@@ -653,9 +626,6 @@
 
 /* ---- Guided tour (WS9) ---- */
 
-.tour-button {
-  margin-left: 8px;
-}
 .tour-button[aria-pressed='true'] {
   border-color: var(--hover-bg);
   background: var(--hover-bg);
@@ -726,12 +696,6 @@
 .tour-panel__note {
   font-size: 0.75rem;
   color: var(--muted);
-}
-
-/* The panel takes the disclaimer banner's place while the tour runs (it repeats the "approximate
-   locations" note, and the info card has its own disclaimer line); the banner comes back afterwards. */
-.app__main:has(> .tour-panel) .app__banner {
-  display: none;
 }
 
 /* While the tour runs the panel owns the top half of the map (it ends at most 8 px above the centre, where

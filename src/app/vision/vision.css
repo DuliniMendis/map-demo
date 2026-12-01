@@ -162,7 +162,7 @@
   margin: 2px 0 0;
   width: 18px;
   height: 18px;
-  accent-color: var(--flag-red);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -247,11 +247,4 @@
 }
 .sound-toggle[aria-pressed='false'] {
   color: var(--muted);
-}
-
-.app__top-left .sound-toggle {
-  margin-left: 8px;
-}
-.app__top-left .vision-button {
-  margin-right: 8px;
 }

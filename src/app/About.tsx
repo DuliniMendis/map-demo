@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Nation } from '../types/nation';
 import type { AttributionEntry } from './attributionData';
+import { DISCLAIMER_TEXT } from './integration';
 
 /** PLACEHOLDER: the maintainer replaces this with their real address before launch. */
 export const CORRECTIONS_EMAIL = 'corrections@example.org';
@@ -80,6 +81,9 @@ export function About({ open, onClose, returnFocusRef, attribution, nation }: Ab
 
         <section>
           <h3>Where the locations come from</h3>
+          <p>
+            <strong>Approximate locations.</strong> {DISCLAIMER_TEXT}
+          </p>
           <ul>
             <li>
               Each language group is one <strong>approximate point</strong> from AUSTLANG, the
@@ -174,8 +178,8 @@ export function About({ open, onClose, returnFocusRef, attribution, nation }: Ab
             synthesised in your browser — no recordings are downloaded.
           </p>
           <p className="about__fineprint">
-            No analytics and no cookies. Your browser only remembers that you dismissed the
-            disclaimer, the welcome screen and the map tips, and whether you turned the sound off.
+            No analytics and no cookies. Your browser only remembers that you dismissed the welcome
+            screen and the map tips, and whether you turned the sound off.
           </p>
         </section>
       </div>

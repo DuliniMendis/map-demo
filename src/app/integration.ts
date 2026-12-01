@@ -8,4 +8,4 @@ export type { StyleOptions } from '../map/style';
 export { MapController } from '../map/controller/MapController';
 
 // WS4 — UI.
-export { Disclaimer, InfoCard, SidePanel } from '../ui';
+export { DISCLAIMER_TEXT, InfoCard, SidePanel } from '../ui';

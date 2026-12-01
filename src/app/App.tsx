@@ -20,7 +20,7 @@ import {
   withPlaces,
   type AttributionEntry,
 } from './attributionData';
-import { Disclaimer, InfoCard, SidePanel, type MapController } from './integration';
+import { InfoCard, SidePanel, type MapController } from './integration';
 import { LayerControls } from './LayerControls';
 import { PinnedCard } from './PinnedCard';
 import { ListSkeleton, LoadError, Toast } from './LoadStates';
@@ -76,6 +76,7 @@ export function App({ bootNationId = null }: AppProps) {
   const cameraState = useAppStore((s) => s.cameraState);
   const view = useAppStore((s) => s.view);
   const nationsPanelOpen = useAppStore((s) => s.nationsPanelOpen);
+  const journalPanelOpen = useAppStore((s) => s.journalPanelOpen);
 
   // Boot step 2: load nations, then apply the deep-linked selection (unknown id → overview).
   useEffect(() => {
@@ -199,6 +200,17 @@ export function App({ bootNationId = null }: AppProps) {
     </button>
   );
 
+  const homeButton = (
+    <button
+      type="button"
+      className="btn overlay-panel home-button"
+      onClick={() => useAppStore.getState().setView('home')}
+      data-testid="home-button"
+    >
+      Home
+    </button>
+  );
+
   const nationsButton = view === 'map' && (
     <button
       type="button"
@@ -217,19 +229,23 @@ export function App({ bootNationId = null }: AppProps) {
         onChoose={(v) => {
           // The home page is the greeting; the Vision modal stays one click away.
           closeVision();
-          useAppStore.getState().setView(v);
+          const store = useAppStore.getState();
+          if (v === 'map') store.openMapOnly();
+          else store.setView(v);
         }}
       />
     );
   }
 
-  // Reader View: the journal alone. Map View: the map alone (the nations list on request).
-  // Interactive View: both.
+  // Reader View: the journal alone. Interactive View: the journal beside the map; the journal
+  // slides away and back with the caret on its edge. The map-only view (nations list on request)
+  // has no button any more; `?n=` and `?v=map` links still open it.
   const showMap = view !== 'reader';
   const showSide = view !== 'map' || nationsPanelOpen;
+  const sideOpen = showSide && (view !== 'interactive' || journalPanelOpen);
 
   return (
-    <div className="app" data-view={view} data-side={showSide ? 'open' : 'closed'}>
+    <div className="app" data-view={view} data-side={sideOpen ? 'open' : 'closed'}>
       <header className="visually-hidden">
         <h1>
           {PROJECT_NAME}: {PROJECT_TAGLINE}
@@ -237,8 +253,8 @@ export function App({ bootNationId = null }: AppProps) {
       </header>
       {/* WS4's SidePanel renders its own <aside data-testid="side-panel">; this is layout only. */}
       {showSide && (
-        <div className="app__side">
-          {/* The disclaimer banner sits over the map (below), so the panel doesn't repeat it. */}
+        <div className="app__side" id="app-side" inert={!sideOpen}>
+          {/* The note on approximate locations is in About, so the panel doesn't carry the banner. */}
           {view !== 'map' && <Diary />}
           {view === 'map' && load.kind === 'ready' && <SidePanel showDisclaimerBanner={false} />}
           {view === 'map' && load.kind === 'loading' && <ListSkeleton />}
@@ -258,6 +274,7 @@ export function App({ bootNationId = null }: AppProps) {
           />
 
           <div className="app__top-left">
+            {desktop && homeButton}
             {desktop && nationsButton}
             {desktop && visionButton}
             <button
@@ -275,16 +292,7 @@ export function App({ bootNationId = null }: AppProps) {
           {/* Narrow screens have no room beside the layer controls: Vision, sound and 2D/3D sit bottom-left. */}
           {!desktop && (
             <div className="app__bottom-left">
-              {view === 'map' && (
-                <button
-                  type="button"
-                  className="btn overlay-panel"
-                  onClick={() => useAppStore.getState().setView('home')}
-                  data-testid="view-home"
-                >
-                  Home
-                </button>
-              )}
+              {homeButton}
               {nationsButton}
               {visionButton}
               <SoundToggle />
@@ -296,11 +304,31 @@ export function App({ bootNationId = null }: AppProps) {
               <ViewSwitch />
             </div>
           )}
+          {view === 'interactive' && (
+            <button
+              type="button"
+              className="side-toggle"
+              aria-expanded={journalPanelOpen}
+              aria-controls="app-side"
+              aria-label={journalPanelOpen ? 'Hide the journal' : 'Show the journal'}
+              title={journalPanelOpen ? 'Hide the journal' : 'Show the journal'}
+              onClick={() => useAppStore.getState().toggleJournalPanel()}
+              data-testid="journal-toggle"
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                <path
+                  d="M10 3 5 8l5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )}
           <JournalLayer map={map} controller={controller} />
           <PlaceFinder map={map} className="app__places" />
-          <div className="app__banner cm-theme">
-            <Disclaimer variant="banner" />
-          </div>
           <div className="app__top-right">
             {desktop && map && <TiltControl map={map} />}
             <LayerControls onOverview={onOverview} map={map} />
