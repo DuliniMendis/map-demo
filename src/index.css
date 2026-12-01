@@ -83,7 +83,11 @@ body,
   min-width: 0;
 }
 
-.map-canvas {
+/* `.maplibregl-map` is named too: MapLibre's own `position: relative` can come later in the built
+   CSS (this file is shared with ocr.html, so it lands in an earlier chunk) and would win otherwise,
+   leaving the map with no height. */
+.map-canvas,
+.map-canvas.maplibregl-map {
   position: absolute;
   inset: 0;
 }
