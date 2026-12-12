@@ -1,6 +1,5 @@
 /* WS10 — the diary (a leather-bound journal in the side column) and journal pins (map).
-   Colour tokens come from src/index.css. The chrome around the book is the app's light theme in
-   sans-serif; the cream paper and the serif are kept for the pages and the manuscript's own words. */
+   Colour tokens come from src/index.css. Navigation and source metadata use the app's sans serif. */
 
 /* Interactive View: the open book needs more room than the nations list; two pages from 1200 px. */
 @media (min-width: 900px) {
@@ -11,10 +10,6 @@
 @media (min-width: 1200px) {
   .app[data-view='interactive'] {
     --side-width: clamp(720px, 58vw, 1040px);
-  }
-  /* Less map: keep its top row of buttons short. */
-  .app[data-view='interactive'] .hide-narrow {
-    display: none;
   }
 }
 /* Narrow screens: the journal takes the lower part of the screen, the map stays above it. */
@@ -141,13 +136,14 @@
   --gutter: 16px;
   --rail: 124px;
   --turn: 900ms;
+  --display-serif: 'IM Fell English', var(--serif);
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   display: flex;
   flex-direction: column;
   height: 100%;
   position: relative;
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--paper);
+  color: var(--ink);
   container: diary / inline-size;
 }
 .diary :focus-visible {
@@ -162,10 +158,44 @@
   gap: 8px;
   padding: 10px 16px;
 }
+.diary__header {
+  flex-wrap: wrap;
+}
+.diary__masthead {
+  position: relative;
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.diary__masthead:empty {
+  display: none;
+}
+.diary-notice-link summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-size: 13px;
+}
+.diary-notice-link .diary-notice {
+  position: absolute;
+  z-index: 5;
+  inset: 100% auto auto 0;
+  width: min(100%, 540px);
+  max-height: min(46dvh, 400px);
+  margin: 0;
+  font-size: 14px;
+}
+.diary__title,
+.shelf-book__title,
+.intro__title,
+.diary-page__date {
+  font-family: var(--display-serif);
+  font-weight: 400;
+}
 .diary__title {
   margin: 0;
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: 1.5rem;
   line-height: 1.2;
 }
 .diary__subtitle {
@@ -311,11 +341,7 @@
 /* ---- The shelf: one closed book per journal ---- */
 .diary__heading {
   flex: 1;
-  min-width: 0;
-}
-/* The shelf's heading is large and plain: no band behind it, the size does the work. */
-.diary__header {
-  padding-block: 22px 10px;
+  min-width: min(190px, 100%);
 }
 .diary:has(.shelf) .diary__title {
   font-size: clamp(1.7rem, 2.6vw, 2.3rem);
@@ -510,17 +536,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-raised);
-  cursor: pointer;
-  transition: background-color 160ms ease;
-}
-.shelf-book:hover,
-.shelf-book:focus-visible {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
-}
-.shelf-book:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 .shelf-book__cover {
   position: relative;
@@ -545,9 +560,6 @@
     3px 0 0 #e9dfc8,
     4px 1px 0 #b9ad92,
     0 6px 14px rgb(20 16 10 / 28%);
-  transition:
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 220ms ease;
 }
 .shelf-book__cover::before {
   content: '';
@@ -555,15 +567,6 @@
   inset: 5px 5px 5px 13px;
   border: 1px dashed rgb(222 184 135 / 55%);
   border-radius: 2px 4px 4px 2px;
-}
-.shelf-book:hover .shelf-book__cover,
-.shelf-book:focus-visible .shelf-book__cover {
-  transform: translateY(-6px) rotate(-3deg);
-  box-shadow:
-    inset 0 0 0 1px #2e160c,
-    3px 0 0 #e9dfc8,
-    4px 1px 0 #b9ad92,
-    0 14px 22px rgb(20 16 10 / 30%);
 }
 /* The author's portrait on the cover tells the books apart. */
 .shelf-book__face {
@@ -591,32 +594,43 @@
   gap: 4px;
   min-width: 0;
 }
+.shelf-book__info > :is(h3, p) {
+  margin: 0;
+}
 .shelf-book__writer,
 .shelf-book__facts {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
+}
+.shelf-book__writer {
+  font-weight: 600;
 }
 .shelf-book__title {
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 1.4rem;
+  line-height: 1.15;
 }
 .shelf-book__summary {
   font-size: 14px;
 }
 .shelf-book__open {
+  justify-self: start;
   margin-top: 4px;
-  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
 }
-@media (prefers-reduced-motion: reduce) {
+.shelf-book__source {
+  overflow-wrap: anywhere;
+}
+@container diary (max-width: 420px) {
   .shelf-book__cover {
-    transition: none;
+    display: none;
   }
 }
 
 /* ---- Introduction: the opening spread of a journal ---- */
+.intro__portrait {
+  margin: 0 0 12px;
+}
 .intro__face {
   display: block;
   width: 128px;
@@ -819,8 +833,7 @@
 }
 .diary-page__date {
   margin: 2px 0 8px;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.65rem;
   line-height: 1.15;
   text-wrap: balance;
 }

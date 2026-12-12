@@ -159,6 +159,9 @@ export function App({ bootNationId = null }: AppProps) {
   }, []);
   const startTourFromVision = useCallback(() => {
     closeVision();
+    if (useAppStore.getState().view === 'reader') {
+      useAppStore.getState().setView('interactive');
+    }
     tourDriver().dispatch({ type: 'start' });
   }, [closeVision]);
   const closeCard = useCallback(() => {
@@ -188,16 +191,28 @@ export function App({ bootNationId = null }: AppProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [showCard, dialogOpen, closeCard]);
 
-  const visionButton = (
-    <button
-      type="button"
-      className="btn overlay-panel vision-button"
-      onClick={() => setVisionOpen(true)}
-      ref={visionButtonRef}
-      data-testid="vision-button"
-    >
-      Vision
-    </button>
+  const projectLinks = (
+    <div className="project-links">
+      <span className="project-links__title">{PROJECT_NAME}</span>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => setVisionOpen(true)}
+        ref={visionButtonRef}
+        data-testid="vision-button"
+      >
+        Vision
+      </button>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => setAboutOpen(true)}
+        ref={aboutButtonRef}
+        data-testid="about-button"
+      >
+        About
+      </button>
+    </div>
   );
 
   const homeButton = (
@@ -255,7 +270,7 @@ export function App({ bootNationId = null }: AppProps) {
       {showSide && (
         <div className="app__side" id="app-side" inert={!sideOpen}>
           {/* The note on approximate locations is in About, so the panel doesn't carry the banner. */}
-          {view !== 'map' && <Diary />}
+          {view !== 'map' && <Diary projectLinks={sideOpen ? projectLinks : undefined} />}
           {view === 'map' && load.kind === 'ready' && <SidePanel showDisclaimerBanner={false} />}
           {view === 'map' && load.kind === 'loading' && <ListSkeleton />}
           {view === 'map' && load.kind === 'error' && (
@@ -273,30 +288,25 @@ export function App({ bootNationId = null }: AppProps) {
             onUnavailable={onMapUnavailable}
           />
 
-          <div className="app__top-left">
-            {desktop && homeButton}
-            {desktop && nationsButton}
-            {desktop && visionButton}
-            <button
-              type="button"
-              className="btn overlay-panel"
-              onClick={() => setAboutOpen(true)}
-              ref={aboutButtonRef}
-              data-testid="about-button"
-            >
-              About<span className="hide-narrow"> &amp; acknowledgement</span>
-            </button>
-            <TourButton />
-            {desktop && <SoundToggle />}
+          <div className="app__map-tools">
+            <PlaceFinder map={map} className="app__places" />
+            <LayerControls onOverview={onOverview} map={map} />
           </div>
-          {/* Narrow screens have no room beside the layer controls: Vision, sound and 2D/3D sit bottom-left. */}
-          {!desktop && (
-            <div className="app__bottom-left">
+          {(view === 'map' || !sideOpen) && (
+            <div className="app__project overlay-panel">
+              {projectLinks}
               {homeButton}
               {nationsButton}
-              {visionButton}
-              <SoundToggle />
-              {map && <TiltControl map={map} />}
+            </div>
+          )}
+          <div className="app__bottom-left">
+            <TourButton />
+            <SoundToggle />
+            <GestureHint map={map} suppressed={dialogOpen} />
+          </div>
+          {map && (
+            <div className="app__orientation">
+              <TiltControl map={map} />
             </div>
           )}
           {desktop && view === 'map' && (
@@ -328,11 +338,6 @@ export function App({ bootNationId = null }: AppProps) {
             </button>
           )}
           <JournalLayer map={map} controller={controller} />
-          <PlaceFinder map={map} className="app__places" />
-          <div className="app__top-right">
-            {desktop && map && <TiltControl map={map} />}
-            <LayerControls onOverview={onOverview} map={map} />
-          </div>
           {/* WS4's card positions itself (and sits above the bottom sheet on narrow screens). */}
           {showCard &&
             (desktop && map ? (
@@ -356,7 +361,6 @@ export function App({ bootNationId = null }: AppProps) {
             <Attribution entries={attribution} />
           </div>
           <Toast message={toast} />
-          <GestureHint map={map} suppressed={dialogOpen} />
           <TourPanel aboutOpen={dialogOpen} onOverview={onOverview} />
         </main>
       )}

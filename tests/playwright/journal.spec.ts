@@ -128,8 +128,9 @@ test.describe('journal diary', () => {
     await expect(toggle).toHaveAccessibleName('Pause the animation');
     await toggle.click();
     await expect(toggle).toHaveAccessibleName('Play the animation');
-    // The picture carries no caption; what the pictures are is said in the introduction.
-    await expect(diary.locator('.diary-figure figcaption')).toHaveCount(0);
+    await expect(diary.locator('.diary-figure figcaption')).toHaveText(
+      'AI-generated illustration of the entry.',
+    );
     expect(await running('.scene-sun')).toBe(false);
 
     // A ship in a gale: she rocks on the swell, and stops with the same button.
@@ -167,7 +168,7 @@ test.describe('journal diary', () => {
     );
     await page.goto('/?v=interactive');
     const open = page.getByTestId('journal-open-thomas-letters-1839');
-    await expect(open).toContainText('5 letters');
+    await expect(page.locator('.shelf-book').filter({ has: open })).toContainText('5 letters');
     await open.click();
     await expect(page.getByTestId('journal-intro')).toContainText(
       'A letterbook is the writer’s own record',
@@ -198,6 +199,28 @@ test.describe('journal diary', () => {
       'data-target',
       'true',
     );
+  });
+
+  test('a dated catalogue link opens the letter and the reading notice can be revisited', async ({
+    page,
+  }) => {
+    await page.goto('/?v=reader');
+    await page.getByTestId('diary-accept').click();
+    const letter = page.getByTestId('journal-open-macarthur-letters');
+    const card = page.locator('.shelf-book').filter({ has: letter });
+    await expect(card.getByText('1 of 625 pages transcribed')).toBeHidden();
+    await card.getByText('Source details').click();
+    await expect(card.getByText('1 of 625 pages transcribed')).toBeVisible();
+    await expect(letter).toHaveText('Read the letter of 7 March 1791 →');
+    await letter.click();
+    await expect(page).toHaveURL(/[?&]j=macarthur-letter-1791-03-07/);
+
+    const notice = page.getByText('Before you read', { exact: true });
+    await notice.click();
+    await expect(page.getByText(/machine-assisted draft/)).toBeVisible();
+    await notice.click();
+    await expect(page.getByText(/machine-assisted draft/)).toBeHidden();
+    await expect(page.getByRole('heading', { name: /7 March 1791/ })).toBeVisible();
   });
 
   test('the shelf filters by author', async ({ page }) => {

@@ -5,8 +5,9 @@ import { placeCard, type CardPosition, type Insets, type Rect } from './pinPlace
 
 /** Keep clear of the map edges, the attribution line and the zoom buttons. */
 const INSETS: Insets = { top: 12, right: 56, bottom: 40, left: 12 };
-/** Overlays anchored to the top of the map that the card must not cover. */
-const OBSTACLES = '.app__top-left, .app__top-right, .tour-panel';
+/** Overlays the card must leave accessible. */
+const OBSTACLES =
+  '.app__places, .layer-controls, .app__project, .app__bottom-left, .app__orientation, .tour-panel';
 
 function obstacleRects(container: HTMLElement): Rect[] {
   const origin = container.getBoundingClientRect();

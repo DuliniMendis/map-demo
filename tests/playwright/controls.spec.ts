@@ -35,6 +35,12 @@ test.describe('gesture hint', () => {
     await page.mouse.wheel(0, -200);
     await expect(hint).toBeHidden();
 
+    const help = page.getByText('Map help', { exact: true });
+    await help.click();
+    await expect(page.getByText(/Keyboard: Tab to the map/)).toBeVisible();
+    await help.click();
+    await expect(page.getByText(/Keyboard: Tab to the map/)).toBeHidden();
+
     await page.reload();
     await expect(page.getByTestId('search-input')).toBeVisible();
     await expect(page.getByTestId('gesture-hint')).toBeHidden();
