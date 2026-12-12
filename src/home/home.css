@@ -242,37 +242,7 @@
   bottom: 38px;
   translate: -50% 0;
 }
-/* The map's top-left buttons are one panel, not separate buttons. */
-.app__top-left {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--glass);
-  box-shadow: var(--overlay-shadow);
-  backdrop-filter: blur(12px);
-}
-.app__top-left .btn {
-  min-height: 30px;
-  margin: 0;
-  padding: 4px 10px;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  white-space: nowrap;
-}
-.app__top-left .btn:not(:hover, [aria-pressed='true']) {
-  background: none;
-}
-/* Beside an open journal on a mid-sized screen the map is narrow, and the journal's own view
-   switcher already has Home, so the row drops its Home button to stay clear of the layer controls. */
-@media (max-width: 1399.98px) {
-  .app[data-view='interactive'][data-side='open'] .app__top-left .home-button {
-    display: none;
-  }
-}
 .app__bottom-left {
   flex-wrap: wrap-reverse;
-  max-width: calc(100% - 64px);
+  max-width: calc(100% - 150px);
 }

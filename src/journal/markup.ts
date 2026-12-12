@@ -19,12 +19,14 @@ const FULL = new Intl.DateTimeFormat('en-AU', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+const LONG = new Intl.DateTimeFormat('en-AU', { dateStyle: 'long', timeZone: 'UTC' });
 const SHORT = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 /** "Thursday 24 January 1839"; a range reads "Thursday 17 January – Friday 18 January 1839". */
-export function formatEntryDate(date: string): string {
+export function formatEntryDate(date: string, includeWeekday = true): string {
   const [start = '', end] = date.split('/');
+  if (!includeWeekday) return end ? LONG.formatRange(at(start), at(end)) : LONG.format(at(start));
   const clean = (s: string) => s.replace(',', '');
   if (!end) return clean(FULL.format(at(start)));
   return `${clean(DAY_MONTH.format(at(start)))} – ${clean(FULL.format(at(end)))}`;

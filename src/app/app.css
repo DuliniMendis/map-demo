@@ -46,33 +46,73 @@
 
 /* ---- Overlay slots on the map ---- */
 
-.app__top-left,
-.app__top-right,
-.app__bottom-right,
-.app__places {
+.app__map-tools,
+.app__project,
+.app__orientation,
+.app__bottom-right {
   position: absolute;
   z-index: 2;
 }
-.app__top-left {
+.app__map-tools {
   top: var(--gap);
-  left: var(--gap);
+  inset-inline: var(--gap);
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
 }
-.app__top-right {
-  top: var(--gap);
-  right: var(--gap);
+.app__map-tools > * {
+  pointer-events: auto;
 }
 .app__places {
+  width: min(340px, 100%);
+  min-width: 0;
+}
+.app__project {
   top: calc(var(--gap) + 48px);
   left: var(--gap);
-  width: min(340px, calc(100% - 2 * var(--gap)));
-  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 2 * var(--gap));
+  padding: 2px 6px;
+}
+.project-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.project-links__title {
+  margin-inline: 4px;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.1rem;
+}
+.project-links .btn,
+.app__project > .btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.project-links .btn:hover,
+.app__project > .btn:hover {
+  background: var(--hover-bg);
+  color: var(--hover-fg);
+}
+.app__orientation {
+  right: 50px;
+  bottom: 38px;
 }
 /* WS4's .cm-info-card is positioned already; on wide screens keep it clear of the attribution line. */
 @media (min-width: 900px) {
   .cm-info-card.app__card {
     left: var(--gap);
-    bottom: calc(var(--gap) + 28px);
-    max-height: calc(100% - 140px);
+    bottom: 86px;
+    max-height: calc(100% - 150px);
   }
 }
 
@@ -92,8 +132,8 @@
 }
 .pin-card[data-placement='docked'] {
   left: var(--gap);
-  bottom: calc(var(--gap) + 28px);
-  max-height: calc(100% - 180px);
+  bottom: 86px;
+  max-height: calc(100% - 190px);
   animation: pin-fade 160ms ease-out both;
 }
 .pin-card > .cm-info-card.app__card {
@@ -236,7 +276,8 @@
 /* ---- Layer controls ---- */
 
 .layer-controls {
-  min-width: 180px;
+  flex: none;
+  min-width: 92px;
   /* Notes wrap rather than stretching the panel over the map. */
   max-width: 236px;
   font-size: 0.9rem;
@@ -609,12 +650,6 @@
   color: var(--muted) !important;
 }
 
-@media (max-width: 899.98px) {
-  .hide-narrow {
-    display: none;
-  }
-}
-
 /* ---- Globe (WS9) ---- */
 
 /* MapLibre draws no sky in globe mode (z < 4), only a thin atmosphere at the limb, so around the globe and
@@ -632,15 +667,14 @@
   color: var(--hover-fg);
 }
 
-/* Top-left, under the About / Tour buttons, in the top half of the map: clear of the layer controls
-   (top-right), the selected marker (map centre) and the info card (bottom half, see below). */
+/* Below search and project links, clear of the navigation near the bottom. */
 .tour-panel {
   position: absolute;
   z-index: 3;
-  top: calc(var(--gap) + 52px);
+  top: calc(var(--gap) + 94px);
   left: var(--gap);
-  width: min(380px, calc(100% - 2 * var(--gap) - 216px));
-  max-height: calc(50% - 72px);
+  width: min(380px, calc(100% - 2 * var(--gap)));
+  max-height: max(60px, calc(50% - var(--gap) - 106px));
   overflow-y: auto;
   display: grid;
   gap: 8px;
@@ -703,13 +737,18 @@
    pinned beside its marker sits right of the map centre, clear of the panel. */
 @media (min-width: 900px) {
   .app__main:has(> .tour-panel) .pin-card[data-placement='docked'] {
-    max-height: calc(50% - 40px - var(--gap));
+    max-height: calc(50% - 86px);
   }
 }
 
 @media (max-width: 899.98px) {
-  .app__main:has(> .tour-panel) .cm-info-card {
-    max-height: calc((100dvh - var(--cm-sheet-peek, 164px)) / 2 - 28px);
+  .app__main .cm-info-card.app__card {
+    position: absolute;
+    bottom: 86px;
+    max-height: calc(100% - 100px);
+  }
+  .app__main:has(> .tour-panel) .cm-info-card.app__card {
+    max-height: calc(50% - 86px);
   }
   .tour-panel {
     right: var(--gap);

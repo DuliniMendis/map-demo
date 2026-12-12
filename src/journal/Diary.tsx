@@ -5,10 +5,17 @@
 // Brief: docs/workstreams/WS10-journal-diary.md.
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import portraitSources from '../../data/author-portraits.json';
 import { ViewSwitch } from '../home/ViewSwitch';
 import { useAppStore } from '../store/useAppStore';
 import { COLLAPSING_TAGS } from '../types/journal';
-import type { JournalEntry, JournalInfo, JournalPage, JournalPlace } from '../types/journal';
+import type {
+  JournalEntry,
+  JournalInfo,
+  JournalPage,
+  JournalPlace,
+  JournalWriter,
+} from '../types/journal';
 import { Disclaimer } from '../ui/Disclaimer';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import {
@@ -33,6 +40,9 @@ export const READER_SPREAD_QUERY = '(min-width: 900px)';
 /** How long a page takes to turn; journal.css uses the same value through `--turn`. */
 export const TURN_MS = 900;
 
+const PORTRAIT_SOURCES: Partial<Record<JournalWriter, { source: string; copy: string }>> =
+  portraitSources;
+
 const TAG_LABELS: Record<string, string> = {
   'body-modification': 'describes marks on people’s bodies',
   ceremony: 'describes a cultural practice',
@@ -42,9 +52,9 @@ const TAG_LABELS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<JournalEntry['status'], string> = {
-  draft: 'Draft — not yet reviewed',
-  checked: 'Checked against the page — not yet reviewed with community',
-  'community-reviewed': 'Reviewed with community',
+  draft: 'Draft transcription',
+  checked: 'Transcription checked against the page. Community review pending.',
+  'community-reviewed': 'Community-reviewed transcription',
 };
 
 /**
@@ -161,7 +171,7 @@ function Facsimile({ page }: { page: JournalPage }) {
         )}
         <span>
           <strong>
-            {open ? 'Hide' : 'View'} original page {page.imageIndex}
+            {open ? 'Hide' : 'View'} page {page.imageIndex}
           </strong>
           {!open && (
             <span className="diary-facsimile__hint">
@@ -237,8 +247,6 @@ function Illustration({ entry }: { entry: JournalEntry }) {
             {l.draw(`${uid}${i}`, src)}
           </svg>
         ))}
-        {/* No caption under the picture (what the pictures are is said once, in the journal's
-            introduction). Moving pictures keep a small pause button, shown on hover or focus. */}
         {scene && (
           <button
             type="button"
@@ -253,6 +261,7 @@ function Illustration({ entry }: { entry: JournalEntry }) {
           </button>
         )}
       </div>
+      <figcaption className="diary-credit">AI-generated illustration of the entry.</figcaption>
     </figure>
   );
 }
@@ -324,7 +333,7 @@ function Where({ entry, places }: { entry: JournalEntry; places: JournalPlace[] 
         </p>
       )}
       <details className="diary-details">
-        <summary>How this was decided</summary>
+        <summary>Editorial note on this location</summary>
         <p>{shown.source}</p>
         {shown.country && <p>Country: {shown.country.source}</p>}
         {near && <Disclaimer variant="inline" />}
@@ -526,18 +535,19 @@ function RightPage({ entry, revealed }: { entry: JournalEntry; revealed: boolean
   const hidden = !revealed && (entry.sensitive ?? []).some((t) => COLLAPSING_TAGS.includes(t));
   const reader = useAppStore((s) => s.view === 'reader');
   const facsimiles = (
-    <div className="diary-pages">
+    <section className="diary-pages" aria-label="Original manuscript">
+      <h4 className="diary-label">Original manuscript</h4>
       {pages.map((p) => (
         <Facsimile key={p.id} page={p} />
       ))}
-    </div>
+    </section>
   );
 
   return (
     <>
       <Illustration entry={entry} />
       {/* Reader View: the manuscript sits with the illustration, ahead of the map details. */}
-      {reader && facsimiles}
+      {reader && pages.length > 0 && facsimiles}
       <Where entry={entry} places={journal.places} />
       {!hidden && entry.people.length > 0 && (
         <p className="diary-note">
@@ -545,10 +555,7 @@ function RightPage({ entry, revealed }: { entry: JournalEntry; revealed: boolean
           {entry.people.some((p) => p.includes('[?]')) && ' Some readings are uncertain.'}
         </p>
       )}
-      {!reader && facsimiles}
-      <p className="diary-credit">
-        Manuscript: {pages[0]?.callNumber}. {pages[0]?.credit}.
-      </p>
+      {!reader && pages.length > 0 && facsimiles}
     </>
   );
 }
@@ -733,74 +740,69 @@ function Shelf({ journals, lastRead, onOpen }: ShelfProps) {
           const resume = entries.find((e) => e.id === lastRead[j.id]);
           const years = [j.firstDate.slice(0, 4), j.lastDate.slice(0, 4)];
           return (
-            <li key={j.id}>
-              <button
-                type="button"
-                className="shelf-book"
-                onClick={() => onOpen(j)}
-                data-testid={`journal-open-${j.id}`}
-              >
-                <span className="shelf-book__cover" aria-hidden="true">
-                  {writer.portrait && (
-                    <img
-                      className="shelf-book__face"
-                      src={`${import.meta.env.BASE_URL}${writer.portrait}`}
-                      alt=""
-                    />
+            <li key={j.id} className="shelf-book">
+              <span className="shelf-book__cover" aria-hidden="true">
+                {writer.portrait && (
+                  <img
+                    className="shelf-book__face"
+                    src={`${import.meta.env.BASE_URL}${writer.portrait}`}
+                    alt=""
+                  />
+                )}
+                <span className="shelf-book__label">
+                  {writer.name.split(' ').at(-1)}
+                  <br />
+                  {years[0] === years[1] ? years[0] : `${years[0]}–${years[1]?.slice(2)}`}
+                  {j.kind === 'letters' && (
+                    <>
+                      <br />
+                      Letters
+                    </>
                   )}
-                  <span className="shelf-book__label">
-                    {writer.name.split(' ').at(-1)}
-                    <br />
-                    {years[0] === years[1] ? years[0] : `${years[0]}–${years[1]?.slice(2)}`}
-                    {j.kind === 'letters' && (
-                      <>
-                        <br />
-                        Letters
-                      </>
-                    )}
-                  </span>
                 </span>
-                <span className="shelf-book__info">
-                  <span className="shelf-book__writer">
-                    {writer.name} · {writer.role}
-                  </span>
-                  <strong className="shelf-book__title">{j.title}</strong>
-                  <span className="shelf-book__summary">{j.summary}</span>
-                  <span className="shelf-book__facts">
-                    {j.entryCount}{' '}
-                    {j.kind === 'letters'
-                      ? j.entryCount === 1
-                        ? 'letter'
-                        : 'letters'
-                      : j.entryCount === 1
-                        ? 'entry'
-                        : 'entries'}
-                    , {formatShortDate(j.firstDate)}
-                    {j.lastDate !== j.firstDate && ` to ${formatShortDate(j.lastDate)}`} ·{' '}
-                    {j.pageCount}
-                    {j.imageCount ? ` of ${j.imageCount}` : ''} pages transcribed · {j.callNumber}
-                  </span>
-                  <span className="shelf-book__open">
-                    {resume
-                      ? `Continue at ${formatShortDate(resume.date)}`
+              </span>
+              <div className="shelf-book__info">
+                <h3 className="shelf-book__title">{j.title}</h3>
+                <p className="shelf-book__writer">{writer.name}</p>
+                <p className="shelf-book__summary">{j.summary}</p>
+                {j.entryCount > 1 && (
+                  <p className="shelf-book__facts">
+                    {j.entryCount} {j.kind === 'letters' ? 'letters' : 'entries'} available ·{' '}
+                    {formatShortDate(j.firstDate)}
+                    {j.lastDate !== j.firstDate && ` to ${formatShortDate(j.lastDate)}`}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="diary-link shelf-book__open"
+                  onClick={() => onOpen(j)}
+                  data-testid={`journal-open-${j.id}`}
+                >
+                  {resume
+                    ? `Continue at ${formatShortDate(resume.date)}`
+                    : j.entryCount === 1
+                      ? `Read the ${j.kind === 'letters' ? 'letter' : 'entry'} of ${formatEntryDate(j.firstDate, false)}`
                       : j.kind === 'letters'
                         ? 'Open the letterbook'
                         : 'Open the journal'}{' '}
-                    <span aria-hidden="true">→</span>
-                  </span>
-                </span>
-              </button>
+                  <span aria-hidden="true">→</span>
+                </button>
+                <details className="diary-details shelf-book__source">
+                  <summary>Source details</summary>
+                  <p>
+                    {j.pageCount}
+                    {j.imageCount ? ` of ${j.imageCount}` : ''} pages transcribed
+                  </p>
+                  <p>
+                    <a href={j.recordUrl}>{j.callNumber}</a>
+                  </p>
+                </details>
+              </div>
             </li>
           );
         })}
       </ul>
       <p className="shelf__more">More journals will appear here as they are transcribed.</p>
-      <p className="shelf__more">
-        The author portraits are redrawn by AI as pencil sketches from period portraits (William
-        Thomas: photograph by Davies &amp; Co., c. 1860, State Library Victoria H2002.87; Georgiana
-        McCrae: her self-portrait of 1824; J. T. Gellibrand: an unattributed portrait; Elizabeth
-        Macarthur: her portrait in the State Library of New South Wales, DG 221).
-      </p>
     </div>
   );
 }
@@ -819,6 +821,7 @@ interface IntroProps {
  */
 function Intro({ journal, resume, onStart, onBack }: IntroProps) {
   const writer = WRITERS[journal.writer];
+  const portraitSource = PORTRAIT_SOURCES[journal.writer];
   const spread = useMediaQuery(READER_SPREAD_QUERY);
   const letters = journal.kind === 'letters';
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -846,11 +849,22 @@ function Intro({ journal, resume, onStart, onBack }: IntroProps) {
               <section className="book__page book__page--left intro" aria-labelledby="intro-author">
                 <p className="diary-label">The author</p>
                 {writer.portrait && (
-                  <img
-                    className="intro__face"
-                    src={`${import.meta.env.BASE_URL}${writer.portrait}`}
-                    alt={`Pencil sketch of ${writer.name}`}
-                  />
+                  <figure className="intro__portrait">
+                    <img
+                      className="intro__face"
+                      src={`${import.meta.env.BASE_URL}${writer.portrait}`}
+                      alt={`Pencil sketch of ${writer.name}`}
+                    />
+                    <figcaption className="diary-credit">
+                      AI-redrawn pencil portrait.
+                      {portraitSource && (
+                        <>
+                          {' '}
+                          <a href={portraitSource.copy}>{portraitSource.source}</a>
+                        </>
+                      )}
+                    </figcaption>
+                  </figure>
                 )}
                 <h3 id="intro-author" ref={headingRef} tabIndex={-1} className="diary-page__date">
                   {writer.name}
@@ -914,7 +928,27 @@ function Intro({ journal, resume, onStart, onBack }: IntroProps) {
   );
 }
 
-export function Diary() {
+function ReadingNotice() {
+  return (
+    <>
+      <p>
+        These journals and letters were written by colonial officials and settlers. They use the
+        language and attitudes of their time, which are offensive today, and they describe
+        Aboriginal people and cultural practices from an outsider’s point of view.
+      </p>
+      <p>
+        Aboriginal and Torres Strait Islander readers are advised that the records name and describe
+        people who have died.
+      </p>
+      <p>
+        The transcriptions are a machine-assisted draft and have not yet been reviewed with
+        Traditional Owners. Names and words in language are the least certain readings.
+      </p>
+    </>
+  );
+}
+
+export function Diary({ projectLinks }: { projectLinks?: ReactNode }) {
   const journal = useAppStore((s) => s.journal);
   const selectedEntryId = useAppStore((s) => s.selectedEntryId);
   const placeFilter = useAppStore((s) => s.journalPlaceFilter);
@@ -1027,6 +1061,17 @@ export function Diary() {
       data-testid="diary"
     >
       <header className="diary__header">
+        <div className="diary__masthead">
+          {projectLinks}
+          {accepted && (
+            <details className="diary-notice-link">
+              <summary>Before you read</summary>
+              <div className="diary-notice">
+                <ReadingNotice />
+              </div>
+            </details>
+          )}
+        </div>
         {book && accepted && (
           <button
             type="button"
@@ -1044,7 +1089,7 @@ export function Diary() {
             onClick={backToIntro}
             data-testid="diary-about"
           >
-            About
+            About this journal
           </button>
         )}
         <div className="diary__heading">
@@ -1063,19 +1108,7 @@ export function Diary() {
       {!accepted ? (
         <div className="diary-notice" role="note" data-testid="diary-notice">
           <h3>Before you read</h3>
-          <p>
-            These journals and letters were written by colonial officials and settlers. They use the
-            language and attitudes of their time, which are offensive today, and they describe
-            Aboriginal people and cultural practices from an outsider’s point of view.
-          </p>
-          <p>
-            Aboriginal and Torres Strait Islander readers are advised that the records name and
-            describe people who have died.
-          </p>
-          <p>
-            The transcriptions are a machine-assisted draft and have not yet been reviewed with
-            Traditional Owners. Names and words in language are the least certain readings.
-          </p>
+          <ReadingNotice />
           <button
             type="button"
             className="cm-button"
@@ -1108,8 +1141,9 @@ export function Diary() {
           <Shelf
             journals={journal.journals}
             lastRead={lastRead}
-            // A journal already begun opens where the reader left it; a new one at its introduction.
-            onOpen={(j) => (resumeEntry(j) ? startReading(j) : setIntroId(j.id))}
+            onOpen={(j) =>
+              resumeEntry(j) || j.entryCount === 1 ? startReading(j) : setIntroId(j.id)
+            }
           />
         )
       ) : (
